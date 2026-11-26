@@ -1,0 +1,35 @@
+// Фактическая DDL: registry/technical tables включены; partition children опущены.
+Table audit_logs {
+  id uuid [not null]
+  trace_id uuid [not null]
+  service varchar [not null]
+  actor_id uuid
+  action varchar [not null]
+  entity varchar [not null]
+  entity_id uuid
+  payload jsonb
+  created_at timestamptz [not null]
+  indexes {
+    (id, created_at) [pk]
+  }
+  Note: "FOREIGN KEY (id, created_at) REFERENCES audit_registry(id, created_at); PRIMARY KEY (id, created_at); CREATE INDEX audit_logs_actor_id_idx ON ONLY public.audit_logs USING btree (actor_id); CREATE INDEX audit_logs_created_at_idx ON ONLY public.audit_logs USING btree (created_at); CREATE INDEX audit_logs_entity_id_idx ON ONLY public.audit_logs USING btree (entity_id); CREATE UNIQUE INDEX audit_logs_pkey ON ONLY public.audit_logs USING btree (id, created_at); CREATE INDEX audit_logs_trace_id_idx ON ONLY public.audit_logs USING btree (trace_id); PARTITION BY RANGE (created_at)"
+}
+Table audit_registry {
+  id uuid [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (id, created_at) [unique]
+    (id) [pk]
+  }
+  Note: "UNIQUE (id, created_at); PRIMARY KEY (id); TRIGGER DEFERRABLE INITIALLY DEFERRED; CREATE UNIQUE INDEX audit_registry_id_created_at_key ON public.audit_registry USING btree (id, created_at); CREATE UNIQUE INDEX audit_registry_pkey ON public.audit_registry USING btree (id)"
+}
+Table schema_migrations {
+  version varchar [not null]
+  checksum varchar [not null]
+  applied_at timestamptz [not null]
+  indexes {
+    (version) [pk]
+  }
+  Note: "PRIMARY KEY (version); CREATE UNIQUE INDEX schema_migrations_pkey ON public.schema_migrations USING btree (version)"
+}
+Ref: audit_logs.(id, created_at) > audit_registry.(id, created_at)

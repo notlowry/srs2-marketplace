@@ -1,0 +1,21 @@
+syntax = "proto3";
+package marketplace.v1;
+// HTTP-схемы проверяет Gateway. JSON сохраняет Decimal как строки, без double.
+message Request {
+  string operation = 1;
+  string payload_json = 2;
+  string access_token = 3;
+  string trace_id = 4;
+  string idempotency_key = 5;
+}
+message Reply {
+  int32 status = 1;
+  string payload_json = 2;
+}
+service Auth { rpc Execute(Request) returns (Reply); }
+service Merchant { rpc Execute(Request) returns (Reply); }
+service Catalog { rpc Execute(Request) returns (Reply); }
+service Inventory { rpc Execute(Request) returns (Reply); }
+service Order { rpc Execute(Request) returns (Reply); }
+service Payment { rpc Execute(Request) returns (Reply); }
+service AdminBff { rpc Execute(Request) returns (Reply); }

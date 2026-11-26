@@ -1,0 +1,6 @@
+# Только собственный Order worker: один crash после broker ACK до mark-published.
+services:
+  order:
+    environment:
+      OUTBOX_CRASH_AFTER_ACK_ONCE: '1'
+      OUTBOX_CRASH_EVENT_TYPE: 'order.cart_changed'

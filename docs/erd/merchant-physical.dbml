@@ -1,0 +1,76 @@
+// Фактическая DDL: registry/technical tables включены; partition children опущены.
+Enum doc_status {
+  pending
+  approved
+  rejected
+}
+Enum merchant_status {
+  pending
+  active
+  rejected
+}
+Table merchant_documents {
+  id uuid [not null]
+  merchant_id uuid [not null]
+  doc_type varchar [not null]
+  file_url varchar [not null]
+  status doc_status [not null]
+  reviewed_by uuid
+  created_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "FOREIGN KEY (merchant_id) REFERENCES merchants(id); PRIMARY KEY (id); CREATE INDEX merchant_documents_created_at_idx ON public.merchant_documents USING btree (created_at); CREATE INDEX merchant_documents_merchant_id_idx ON public.merchant_documents USING btree (merchant_id); CREATE UNIQUE INDEX merchant_documents_pkey ON public.merchant_documents USING btree (id); CREATE INDEX merchant_documents_status_idx ON public.merchant_documents USING btree (status)"
+}
+Table merchant_webhooks {
+  id uuid [not null]
+  merchant_id uuid [not null]
+  url varchar [not null]
+  secret_encrypted varchar [not null]
+  is_active boolean [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "FOREIGN KEY (merchant_id) REFERENCES merchants(id); PRIMARY KEY (id); CREATE INDEX merchant_webhooks_created_at_idx ON public.merchant_webhooks USING btree (created_at); CREATE INDEX merchant_webhooks_merchant_id_idx ON public.merchant_webhooks USING btree (merchant_id); CREATE UNIQUE INDEX merchant_webhooks_pkey ON public.merchant_webhooks USING btree (id)"
+}
+Table merchants {
+  id uuid [not null]
+  user_id uuid [not null]
+  store_name varchar [not null]
+  legal_name varchar [not null]
+  bin_iin varchar [not null]
+  status merchant_status [not null]
+  verified_by uuid
+  verified_at timestamptz
+  created_at timestamptz [not null]
+  indexes {
+    (bin_iin) [unique]
+    (id) [pk]
+    (user_id) [unique]
+  }
+  Note: "UNIQUE (bin_iin); PRIMARY KEY (id); UNIQUE (user_id); CREATE UNIQUE INDEX merchants_bin_iin_key ON public.merchants USING btree (bin_iin); CREATE INDEX merchants_created_at_idx ON public.merchants USING btree (created_at); CREATE UNIQUE INDEX merchants_pkey ON public.merchants USING btree (id); CREATE INDEX merchants_status_idx ON public.merchants USING btree (status); CREATE INDEX merchants_user_id_idx ON public.merchants USING btree (user_id); CREATE UNIQUE INDEX merchants_user_id_key ON public.merchants USING btree (user_id)"
+}
+Table outbox_events {
+  id uuid [not null]
+  aggregate_id uuid [not null]
+  event_type varchar [not null]
+  payload jsonb [not null]
+  published boolean [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "PRIMARY KEY (id); CREATE UNIQUE INDEX outbox_events_pkey ON public.outbox_events USING btree (id); CREATE INDEX outbox_unpublished ON public.outbox_events USING btree (created_at) WHERE (NOT published)"
+}
+Table schema_migrations {
+  version varchar [not null]
+  checksum varchar [not null]
+  applied_at timestamptz [not null]
+  indexes {
+    (version) [pk]
+  }
+  Note: "PRIMARY KEY (version); CREATE UNIQUE INDEX schema_migrations_pkey ON public.schema_migrations USING btree (version)"
+}
+Ref: merchant_documents.merchant_id > merchants.id
+Ref: merchant_webhooks.merchant_id > merchants.id

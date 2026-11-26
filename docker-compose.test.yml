@@ -1,0 +1,7 @@
+# Явное ускорение только времени webhook для воспроизводимых failure tests.
+services:
+  notification:
+    environment:
+      WEBHOOK_BACKOFF_SECONDS: '0.025'
+      WEBHOOK_WINDOW_SECONDS: '86400'
+      WEBHOOK_MAX_ATTEMPTS: '10'

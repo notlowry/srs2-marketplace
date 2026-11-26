@@ -1,0 +1,164 @@
+// Фактическая DDL: registry/technical tables включены; partition children опущены.
+Enum item_status {
+  pending
+  paid
+  assembling
+  shipped
+  delivered
+  cancelled
+  refunded
+}
+Enum order_status {
+  pending
+  paid
+  assembling
+  shipped
+  delivered
+  failed
+  cancelled
+  refunded
+}
+Table cart_items {
+  id uuid [not null]
+  cart_id uuid [not null]
+  product_id uuid [not null]
+  quantity integer [not null]
+  indexes {
+    (cart_id, product_id) [unique]
+    (id) [pk]
+  }
+  Note: "FOREIGN KEY (cart_id) REFERENCES carts(id); UNIQUE (cart_id, product_id); PRIMARY KEY (id); CHECK ((quantity > 0)); CREATE INDEX cart_items_cart_id_idx ON public.cart_items USING btree (cart_id); CREATE UNIQUE INDEX cart_items_cart_id_product_id_key ON public.cart_items USING btree (cart_id, product_id); CREATE UNIQUE INDEX cart_items_pkey ON public.cart_items USING btree (id); CREATE INDEX cart_items_product_id_idx ON public.cart_items USING btree (product_id)"
+}
+Table carts {
+  id uuid [not null]
+  user_id uuid [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+    (user_id) [unique]
+  }
+  Note: "PRIMARY KEY (id); UNIQUE (user_id); CREATE UNIQUE INDEX carts_pkey ON public.carts USING btree (id); CREATE INDEX carts_user_id_idx ON public.carts USING btree (user_id); CREATE UNIQUE INDEX carts_user_id_key ON public.carts USING btree (user_id)"
+}
+Table checkout_sagas {
+  id uuid [not null]
+  customer_id uuid [not null]
+  idempotency_key varchar [not null]
+  fingerprint varchar [not null]
+  state varchar [not null]
+  payload jsonb [not null]
+  response jsonb
+  updated_at timestamptz [not null]
+  indexes {
+    (customer_id, idempotency_key) [unique]
+    (id) [pk]
+  }
+  Note: "UNIQUE (customer_id, idempotency_key); PRIMARY KEY (id); CREATE UNIQUE INDEX checkout_sagas_customer_id_idempotency_key_key ON public.checkout_sagas USING btree (customer_id, idempotency_key); CREATE UNIQUE INDEX checkout_sagas_pkey ON public.checkout_sagas USING btree (id)"
+}
+Table delivery_callbacks {
+  id varchar [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "PRIMARY KEY (id); CREATE UNIQUE INDEX delivery_callbacks_pkey ON public.delivery_callbacks USING btree (id)"
+}
+Table order_items {
+  id uuid [not null]
+  order_id uuid [not null]
+  product_id uuid [not null]
+  merchant_id uuid [not null]
+  product_title varchar [not null]
+  quantity integer [not null]
+  price_at_purchase numeric(12,2) [not null]
+  commission_rate numeric(5,2) [not null]
+  item_status item_status [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "CHECK ((quantity > 0)); FOREIGN KEY (order_id) REFERENCES order_registry(id); PRIMARY KEY (id); CREATE INDEX order_items_merchant_id_idx ON public.order_items USING btree (merchant_id); CREATE INDEX order_items_order_id_idx ON public.order_items USING btree (order_id); CREATE UNIQUE INDEX order_items_pkey ON public.order_items USING btree (id); CREATE INDEX order_items_product_id_idx ON public.order_items USING btree (product_id)"
+}
+Table order_registry {
+  id uuid [not null]
+  created_at timestamptz [not null]
+  customer_id uuid [not null]
+  idempotency_key varchar [not null]
+  indexes {
+    (id, created_at) [unique]
+    (id) [pk]
+  }
+  Note: "UNIQUE (id, created_at); PRIMARY KEY (id); TRIGGER DEFERRABLE INITIALLY DEFERRED; CREATE UNIQUE INDEX order_registry_id_created_at_key ON public.order_registry USING btree (id, created_at); CREATE UNIQUE INDEX order_registry_pkey ON public.order_registry USING btree (id); CREATE UNIQUE INDEX uq_order_key ON public.order_registry USING btree (customer_id, idempotency_key)"
+}
+Table order_status_history {
+  id uuid [not null]
+  order_id uuid [not null]
+  status order_status [not null]
+  changed_by uuid
+  comment varchar
+  changed_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "FOREIGN KEY (order_id) REFERENCES order_registry(id); PRIMARY KEY (id); CREATE INDEX order_status_history_order_id_idx ON public.order_status_history USING btree (order_id); CREATE UNIQUE INDEX order_status_history_pkey ON public.order_status_history USING btree (id); CREATE INDEX order_status_history_status_idx ON public.order_status_history USING btree (status)"
+}
+Table orders {
+  id uuid [not null]
+  customer_id uuid [not null]
+  total_amount numeric(12,2) [not null]
+  currency varchar(3) [not null]
+  status order_status [not null]
+  delivery_method varchar [not null]
+  shipping_address jsonb [not null]
+  idempotency_key varchar [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz
+  indexes {
+    (id, created_at) [pk]
+  }
+  Note: "FOREIGN KEY (id, created_at) REFERENCES order_registry(id, created_at); PRIMARY KEY (id, created_at); CREATE INDEX orders_created_at_idx ON ONLY public.orders USING btree (created_at); CREATE INDEX orders_customer_id_idx ON ONLY public.orders USING btree (customer_id); CREATE UNIQUE INDEX orders_pkey ON ONLY public.orders USING btree (id, created_at); CREATE INDEX orders_status_idx ON ONLY public.orders USING btree (status); PARTITION BY RANGE (created_at)"
+}
+Table outbox_events {
+  id uuid [not null]
+  aggregate_id uuid [not null]
+  event_type varchar [not null]
+  payload jsonb [not null]
+  published boolean [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "PRIMARY KEY (id); CREATE INDEX outbox_events_aggregate_id_idx ON public.outbox_events USING btree (aggregate_id); CREATE INDEX outbox_events_created_at_idx ON public.outbox_events USING btree (created_at); CREATE UNIQUE INDEX outbox_events_pkey ON public.outbox_events USING btree (id); CREATE INDEX outbox_unpublished ON public.outbox_events USING btree (created_at) WHERE (NOT published)"
+}
+Table processed_events {
+  event_id uuid [not null]
+  processed_at timestamptz [not null]
+  indexes {
+    (event_id) [pk]
+  }
+  Note: "PRIMARY KEY (event_id); CREATE INDEX processed_events_event_id_idx ON public.processed_events USING btree (event_id); CREATE UNIQUE INDEX processed_events_pkey ON public.processed_events USING btree (event_id)"
+}
+Table schema_migrations {
+  version varchar [not null]
+  checksum varchar [not null]
+  applied_at timestamptz [not null]
+  indexes {
+    (version) [pk]
+  }
+  Note: "PRIMARY KEY (version); CREATE UNIQUE INDEX schema_migrations_pkey ON public.schema_migrations USING btree (version)"
+}
+Table shipments {
+  id uuid [not null]
+  order_id uuid [not null]
+  merchant_id uuid [not null]
+  status varchar [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (order_id, merchant_id) [unique]
+    (id) [pk]
+  }
+  Note: "FOREIGN KEY (order_id) REFERENCES order_registry(id); UNIQUE (order_id, merchant_id); PRIMARY KEY (id); CREATE UNIQUE INDEX shipments_order_id_merchant_id_key ON public.shipments USING btree (order_id, merchant_id); CREATE UNIQUE INDEX shipments_pkey ON public.shipments USING btree (id)"
+}
+Ref: cart_items.cart_id > carts.id
+Ref: order_items.order_id > order_registry.id
+Ref: order_status_history.order_id > order_registry.id
+Ref: orders.(id, created_at) > order_registry.(id, created_at)
+Ref: shipments.order_id > order_registry.id

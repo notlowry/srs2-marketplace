@@ -1,0 +1,86 @@
+// Фактическая DDL: registry/technical tables включены; partition children опущены.
+Enum user_role {
+  customer
+  merchant
+  admin
+}
+Enum user_status {
+  active
+  provisioning
+  blocked
+}
+Table outbox_events {
+  id uuid [not null]
+  aggregate_id uuid [not null]
+  event_type varchar [not null]
+  payload jsonb [not null]
+  published boolean [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "PRIMARY KEY (id); CREATE UNIQUE INDEX outbox_events_pkey ON public.outbox_events USING btree (id); CREATE INDEX outbox_unpublished ON public.outbox_events USING btree (created_at) WHERE (NOT published)"
+}
+Table refresh_tokens {
+  id uuid [not null]
+  user_id uuid [not null]
+  token_hash varchar [not null]
+  expires_at timestamptz [not null]
+  revoked boolean [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+    (token_hash) [unique]
+  }
+  Note: "PRIMARY KEY (id); UNIQUE (token_hash); FOREIGN KEY (user_id) REFERENCES users(id); CREATE INDEX refresh_tokens_created_at_idx ON public.refresh_tokens USING btree (created_at); CREATE INDEX refresh_tokens_expires_at_idx ON public.refresh_tokens USING btree (expires_at); CREATE UNIQUE INDEX refresh_tokens_pkey ON public.refresh_tokens USING btree (id); CREATE UNIQUE INDEX refresh_tokens_token_hash_key ON public.refresh_tokens USING btree (token_hash); CREATE INDEX refresh_tokens_user_id_idx ON public.refresh_tokens USING btree (user_id)"
+}
+Table registration_jobs {
+  user_id uuid [not null]
+  payload jsonb [not null]
+  done boolean [not null]
+  indexes {
+    (user_id) [pk]
+  }
+  Note: "PRIMARY KEY (user_id); FOREIGN KEY (user_id) REFERENCES users(id); CREATE UNIQUE INDEX registration_jobs_pkey ON public.registration_jobs USING btree (user_id)"
+}
+Table schema_migrations {
+  version varchar [not null]
+  checksum varchar [not null]
+  applied_at timestamptz [not null]
+  indexes {
+    (version) [pk]
+  }
+  Note: "PRIMARY KEY (version); CREATE UNIQUE INDEX schema_migrations_pkey ON public.schema_migrations USING btree (version)"
+}
+Table user_addresses {
+  id uuid [not null]
+  user_id uuid [not null]
+  city varchar [not null]
+  street varchar [not null]
+  house varchar [not null]
+  apartment varchar
+  postal_code varchar
+  is_default boolean [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "PRIMARY KEY (id); FOREIGN KEY (user_id) REFERENCES users(id); CREATE UNIQUE INDEX user_addresses_pkey ON public.user_addresses USING btree (id); CREATE INDEX user_addresses_user_id_idx ON public.user_addresses USING btree (user_id)"
+}
+Table users {
+  id uuid [not null]
+  email varchar [not null]
+  password_hash varchar [not null]
+  role user_role [not null]
+  status user_status [not null]
+  blocked_reason varchar
+  created_at timestamptz [not null]
+  updated_at timestamptz
+  indexes {
+    (email) [unique]
+    (id) [pk]
+  }
+  Note: "UNIQUE (email); PRIMARY KEY (id); CREATE INDEX users_created_at_idx ON public.users USING btree (created_at); CREATE UNIQUE INDEX users_email_key ON public.users USING btree (email); CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id); CREATE INDEX users_status_idx ON public.users USING btree (status)"
+}
+Ref: refresh_tokens.user_id > users.id
+Ref: registration_jobs.user_id > users.id
+Ref: user_addresses.user_id > users.id

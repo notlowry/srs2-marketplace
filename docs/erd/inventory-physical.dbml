@@ -1,0 +1,63 @@
+// Фактическая DDL: registry/technical tables включены; partition children опущены.
+Enum reservation_status {
+  reserved
+  confirmed
+  expired
+  released
+}
+Table inventory {
+  id uuid [not null]
+  product_id uuid [not null]
+  stock_quantity integer [not null]
+  reserved_quantity integer [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+    (product_id) [unique]
+  }
+  Note: "CHECK (((stock_quantity >= 0) AND (reserved_quantity >= 0) AND (reserved_quantity <= stock_quantity))); PRIMARY KEY (id); UNIQUE (product_id); CREATE UNIQUE INDEX inventory_pkey ON public.inventory USING btree (id); CREATE INDEX inventory_product_id_idx ON public.inventory USING btree (product_id); CREATE UNIQUE INDEX inventory_product_id_key ON public.inventory USING btree (product_id)"
+}
+Table inventory_reservations {
+  id uuid [not null]
+  inventory_id uuid [not null]
+  order_id uuid [not null]
+  quantity integer [not null]
+  status reservation_status [not null]
+  expires_at timestamptz [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (order_id, inventory_id) [unique]
+    (id) [pk]
+  }
+  Note: "FOREIGN KEY (inventory_id) REFERENCES inventory(id); UNIQUE (order_id, inventory_id); PRIMARY KEY (id); CHECK ((quantity > 0)); CREATE INDEX inventory_reservations_created_at_idx ON public.inventory_reservations USING btree (created_at); CREATE INDEX inventory_reservations_expires_at_idx ON public.inventory_reservations USING btree (expires_at); CREATE INDEX inventory_reservations_inventory_id_idx ON public.inventory_reservations USING btree (inventory_id); CREATE INDEX inventory_reservations_order_id_idx ON public.inventory_reservations USING btree (order_id); CREATE UNIQUE INDEX inventory_reservations_order_id_inventory_id_key ON public.inventory_reservations USING btree (order_id, inventory_id); CREATE UNIQUE INDEX inventory_reservations_pkey ON public.inventory_reservations USING btree (id); CREATE INDEX inventory_reservations_status_idx ON public.inventory_reservations USING btree (status)"
+}
+Table outbox_events {
+  id uuid [not null]
+  aggregate_id uuid [not null]
+  event_type varchar [not null]
+  payload jsonb [not null]
+  published boolean [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "PRIMARY KEY (id); CREATE INDEX outbox_events_aggregate_id_idx ON public.outbox_events USING btree (aggregate_id); CREATE INDEX outbox_events_created_at_idx ON public.outbox_events USING btree (created_at); CREATE UNIQUE INDEX outbox_events_pkey ON public.outbox_events USING btree (id); CREATE INDEX outbox_unpublished ON public.outbox_events USING btree (created_at) WHERE (NOT published)"
+}
+Table processed_events {
+  event_id uuid [not null]
+  processed_at timestamptz [not null]
+  indexes {
+    (event_id) [pk]
+  }
+  Note: "PRIMARY KEY (event_id); CREATE UNIQUE INDEX processed_events_pkey ON public.processed_events USING btree (event_id)"
+}
+Table schema_migrations {
+  version varchar [not null]
+  checksum varchar [not null]
+  applied_at timestamptz [not null]
+  indexes {
+    (version) [pk]
+  }
+  Note: "PRIMARY KEY (version); CREATE UNIQUE INDEX schema_migrations_pkey ON public.schema_migrations USING btree (version)"
+}
+Ref: inventory_reservations.inventory_id > inventory.id

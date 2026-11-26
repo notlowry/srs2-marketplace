@@ -1,0 +1,1534 @@
+{
+  "auth": {
+    "users": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "email",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": true,
+        "ref": null
+      },
+      {
+        "name": "password_hash",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "role",
+        "type": "user_role",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "status",
+        "type": "user_status",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "blocked_reason",
+        "type": "varchar",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "updated_at",
+        "type": "timestamptz",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "user_addresses": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "user_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": "users.id"
+      },
+      {
+        "name": "city",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "street",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "house",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "apartment",
+        "type": "varchar",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "postal_code",
+        "type": "varchar",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "is_default",
+        "type": "boolean",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "refresh_tokens": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "user_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": "users.id"
+      },
+      {
+        "name": "token_hash",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": true,
+        "ref": null
+      },
+      {
+        "name": "expires_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "revoked",
+        "type": "boolean",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ]
+  },
+  "merchant": {
+    "merchants": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "user_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": true,
+        "ref": null
+      },
+      {
+        "name": "store_name",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "legal_name",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "bin_iin",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": true,
+        "ref": null
+      },
+      {
+        "name": "status",
+        "type": "merchant_status",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "verified_by",
+        "type": "uuid",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "verified_at",
+        "type": "timestamptz",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "merchant_documents": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "merchant_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": "merchants.id"
+      },
+      {
+        "name": "doc_type",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "file_url",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "status",
+        "type": "doc_status",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "reviewed_by",
+        "type": "uuid",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "merchant_webhooks": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "merchant_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": "merchants.id"
+      },
+      {
+        "name": "url",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "secret_encrypted",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "is_active",
+        "type": "boolean",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ]
+  },
+  "catalog": {
+    "categories": [
+      {
+        "name": "id",
+        "type": "int",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "name",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "parent_id",
+        "type": "int",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": "categories.id"
+      },
+      {
+        "name": "commission_rate",
+        "type": "decimal(5,2)",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "products": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "merchant_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "category_id",
+        "type": "int",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": "categories.id"
+      },
+      {
+        "name": "title",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "description",
+        "type": "text",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "price",
+        "type": "decimal(12,2)",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "status",
+        "type": "product_status",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "rating_avg",
+        "type": "decimal(3,2)",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "reviews_count",
+        "type": "int",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "updated_at",
+        "type": "timestamptz",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "product_images": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "product_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": "products.id"
+      },
+      {
+        "name": "url",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "sort_order",
+        "type": "int",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "product_attributes": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "product_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": "products.id"
+      },
+      {
+        "name": "name",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "value",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "reviews": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "product_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": "products.id"
+      },
+      {
+        "name": "user_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "order_item_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": true,
+        "ref": null
+      },
+      {
+        "name": "rating",
+        "type": "int",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "comment",
+        "type": "text",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "status",
+        "type": "review_status",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ]
+  },
+  "inventory": {
+    "inventory": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "product_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": true,
+        "ref": null
+      },
+      {
+        "name": "stock_quantity",
+        "type": "int",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "reserved_quantity",
+        "type": "int",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "updated_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "inventory_reservations": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "inventory_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": "inventory.id"
+      },
+      {
+        "name": "order_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "quantity",
+        "type": "int",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "status",
+        "type": "reservation_status",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "expires_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "outbox_events": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "aggregate_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "event_type",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "payload",
+        "type": "jsonb",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "published",
+        "type": "boolean",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ]
+  },
+  "order": {
+    "carts": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "user_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": true,
+        "ref": null
+      },
+      {
+        "name": "updated_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "cart_items": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "cart_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": "carts.id"
+      },
+      {
+        "name": "product_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "quantity",
+        "type": "int",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "orders": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "customer_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "total_amount",
+        "type": "decimal(12,2)",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "currency",
+        "type": "varchar(3)",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "status",
+        "type": "order_status",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "delivery_method",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "shipping_address",
+        "type": "jsonb",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "idempotency_key",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "updated_at",
+        "type": "timestamptz",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "order_items": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "order_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": "orders.id"
+      },
+      {
+        "name": "product_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "merchant_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "product_title",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "quantity",
+        "type": "int",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "price_at_purchase",
+        "type": "decimal(12,2)",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "commission_rate",
+        "type": "decimal(5,2)",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "item_status",
+        "type": "item_status",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "order_status_history": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "order_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": "orders.id"
+      },
+      {
+        "name": "status",
+        "type": "order_status",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "changed_by",
+        "type": "uuid",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "comment",
+        "type": "varchar",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "changed_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "outbox_events": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "aggregate_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "event_type",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "payload",
+        "type": "jsonb",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "published",
+        "type": "boolean",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "processed_events": [
+      {
+        "name": "event_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "processed_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ]
+  },
+  "payment": {
+    "payments": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "order_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "amount",
+        "type": "decimal(12,2)",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "currency",
+        "type": "varchar(3)",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "status",
+        "type": "payment_status",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "card_token",
+        "type": "varchar",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "card_last4",
+        "type": "varchar(4)",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "idempotency_key",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": true,
+        "ref": null
+      },
+      {
+        "name": "acquirer_rrn",
+        "type": "varchar",
+        "nullable": true,
+        "pk": false,
+        "unique": true,
+        "ref": null
+      },
+      {
+        "name": "failure_reason",
+        "type": "varchar",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "updated_at",
+        "type": "timestamptz",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "merchant_transactions": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "merchant_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "payment_id",
+        "type": "uuid",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": "payments.id"
+      },
+      {
+        "name": "order_item_id",
+        "type": "uuid",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "type",
+        "type": "txn_type",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "amount",
+        "type": "decimal(12,2)",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "status",
+        "type": "txn_status",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "payouts": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "merchant_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "amount",
+        "type": "decimal(12,2)",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "iban_masked",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "status",
+        "type": "payout_status",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "requested_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "processed_at",
+        "type": "timestamptz",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "fraud_alerts": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "payment_id",
+        "type": "uuid",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": "payments.id"
+      },
+      {
+        "name": "user_id",
+        "type": "uuid",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "rule",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "score",
+        "type": "int",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "status",
+        "type": "alert_status",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "resolved_by",
+        "type": "uuid",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ],
+    "outbox_events": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "aggregate_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "event_type",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "payload",
+        "type": "jsonb",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "published",
+        "type": "boolean",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ]
+  },
+  "audit": {
+    "audit_logs": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": true,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "trace_id",
+        "type": "uuid",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "service",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "actor_id",
+        "type": "uuid",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "action",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "entity",
+        "type": "varchar",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "entity_id",
+        "type": "uuid",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "payload",
+        "type": "jsonb",
+        "nullable": true,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "pk": false,
+        "unique": false,
+        "ref": null
+      }
+    ]
+  }
+}

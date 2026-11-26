@@ -1,0 +1,163 @@
+# СРС2: высоконагруженный онлайн-маркетплейс
+
+Учебный backend по архитектуре СРС1: отдельные сервисы, семь PostgreSQL БД, настоящий gRPC, Kafka, Redis, Elasticsearch и MongoDB. UI не требуется; клиентский API и Swagger доступны через HTTPS Gateway. Статус фактических проверок: [PROGRESS](docs/PROGRESS.md), [матрица](docs/REQUIREMENTS.md), [соответствие](docs/COMPLIANCE.md), [отчёт](docs/REPORT.md).
+
+Полный отчёт для проверки владельцем: [DOCX](docs/review/SRS2_REVIEW.docx), [PDF](docs/review/SRS2_REVIEW.pdf). Встроены 23 настоящих изображения, сверка регламента, команды и контрольные суммы. Итоговый прогон: **45 passed, 2 skipped, 51.08s**. Схемы ответов OpenAPI завершены, задержка каталога измерена, необязательная PostgreSQL standby проверена. Версия для преподавателя готовится только по отдельной команде.
+
+Проверено 26.11.2026: общий pytest **45 passed, 2 skipped**; оба аварийных теста прошли отдельно с настоящим перезапуском Docker. Отключение Kafka и stop/up всех хранилищ прошли. Flash-sale при 100 конкурентных checkout и остатке 50 дал ровно 50 успехов и 50 отказов без oversell. Production NFR сохраняются как цели; локальные результаты и разрешённые §7 границы приведены в отчёте.
+
+## Запуск на чистом Mac с Apple Silicon
+
+Нужны Docker Desktop с поддержкой Compose v2, Python3 и OpenSSL из macOS, VS Code по желанию. Контейнер приложения работает на Python3.12; системный Python3.9 годится для setup. Образы закреплены по version+manifest digest, все проверены на ARM64. Для Docker доступно около8 GiB RAM; уменьшенные JVM heaps указаны в Compose. Другие проекты останавливать не требуется, однако их потребление памяти влияет на скорость.
+
+```sh
+cd /Users/lowry/Downloads/marketplace-starter
+python3 scripts/setup.py
+docker compose version
+docker info
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps --all
+docker compose logs migrate seed
+```
+
+`setup.py` не перезаписывает существующие `.env` и ключи. Для чистой копии создаёт отдельные случайные пароли app/migrator ролей, JWT, service/HMAC/AES ключи и self-signed сертификат с SAN localhost/gateway. Private key не входит в образ/Git. При занятости8443 поменяйте только GATEWAY_PORT в локальном .env и повторите запуск.
+
+Compose запускает миграции автоматически до приложений; seed — после readiness Auth/Merchant/Catalog/Inventory. Нужна готовность seed (Exited0), а не только запущенные контейнеры. Повторный запуск сохраняет данные, seed не сбрасывает остатки и не создаёт повторные аккаунты. Новые месячные partitions поддерживает maintenance job.
+
+Swagger: [https://localhost:8443/docs](https://localhost:8443/docs), OpenAPI: [https://localhost:8443/openapi.json](https://localhost:8443/openapi.json). Для браузера подтвердите доверие локальному self-signed сертификату либо импортируйте `certs/dev.crt` вручную. curl умеет проверять его без отключения проверки TLS:
+
+```sh
+curl --cacert certs/dev.crt https://localhost:8443/health
+```
+
+Gateway разрешает только TLS1.3; это проверяет контейнерный integration test, включая отказ TLS1.2. Встроенный macOS curl в данной среде успешно согласует TLS1.3 автоматически, но не поддерживает принудительный флаг `--tlsv1.3` (exit4), поэтому выше он не используется.
+
+## Аккаунты и демонстрация
+
+Только синтетические демо-данные. Общий пароль: `Demo-Password-2026!`.
+
+| Email | Назначение |
+|---|---|
+| customer@demo.local | Покупатель |
+| merchant@demo.local | Продавец с одобренной KYC |
+| merchant2@demo.local | Второй одобренный продавец |
+| pending@demo.local | Ожидает KYC; создание товаров запрещено |
+| admin@demo.local | Администратор, создан seed |
+
+Получение JWT (jq можно заменить Python):
+
+```sh
+TOKEN=$(curl --cacert certs/dev.crt -sS https://localhost:8443/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"customer@demo.local","password":"Demo-Password-2026!"}' \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])')
+curl --cacert certs/dev.crt -H "Authorization: Bearer $TOKEN" https://localhost:8443/v1/orders
+curl --cacert certs/dev.crt 'https://localhost:8443/v1/products?category_id=1&min_price=10&min_rating=0&attributes=%7B%22color%22%3A%22black%22%7D&limit=20&offset=0'
+```
+
+`attributes` — JSON object строка→строка, URL encoded. Методы получения заказа: courier и pickup. Для обоих нужен собственный address_id. Корзина и цены определяются сервером. Тела двух исходных методов строго сохранены:
+
+```sh
+curl --cacert certs/dev.crt -X POST https://localhost:8443/v1/orders \
+  -H "Authorization: Bearer $TOKEN" -H 'Idempotency-Key: unique-demo-order-1' \
+  -H 'Content-Type: application/json' \
+  -d '{"delivery_method":"courier","address_id":"UUID_ВАШЕГО_АДРЕСА"}'
+curl --cacert certs/dev.crt -X POST https://localhost:8443/v1/payments/intents \
+  -H "Authorization: Bearer $TOKEN" -H 'Idempotency-Key: unique-demo-payment-1' \
+  -H 'Content-Type: application/json' -d '{"order_id":"UUID_ЗАКАЗА"}'
+```
+
+Ответ intent содержит `challenge_url`; POST по нему с `{"method":"mock_tok_success"}` подтверждает mock3DS. До него списания нет. Альтернативный способ — `mock_alt_success`; отказ — `mock_tok_fail`; антифрод — `mock_tok_fraud`. PAN/CVV не принимаются. На вывод принимаются только счета вида `DEMO-KZ-12345678`, суффиксFAIL демонстрирует отказ выплаты. Нужен Idempotency-Key и на вывод.
+
+Полный сценарий создаёт адрес/товар, остаток, заказ, подтверждает3DS, ждёт Kafka, подтверждает сборку, отправляет в mock логистику, принимает подписанную доставку и публикует отзыв:
+
+```sh
+docker compose run --rm --no-deps -e BASE_URL=https://gateway:8443 tests python -m scripts.demo
+```
+
+Загрузка KYC — multipart, поля doc_type и file(PDF/PNG≤2MiB); файл сохраняется на отдельном volume, URL доступен только admin через JWT. Он виден в очереди KYC. Webhook demo допускает URL `http://mock-merchant-crm:8000/webhooks/<namespace>` и секрет≥16символов. CRM настраивается только внутри private network через закрытый `/control` с DEMO_CONTROL_KEY; пример дан в интеграционном тесте. Эти управляющие mock endpoints не публикуются на host. Не загружайте настоящие документы/банковские данные в учебную среду.
+
+## Сервисы и порты
+
+| Сервис | Процесс/хранилище | Внутренний порт | Публикация |
+|---|---|---|---|
+| gateway | FastAPI, TLS1.3, JWT/RBAC, Redis limits/idempotency |8443|127.0.0.1:8443|
+| auth | gRPC; auth_db |50051|нет|
+| merchant | gRPC; merchant_db |50051|нет|
+| catalog | gRPC; catalog_db, ES, Redis |50051|нет|
+| order | gRPC, Saga; order_db |50051|нет|
+| inventory | gRPC, Lua; inventory_db, Redis |50051|нет|
+| payment | gRPC, ledger; payment_db |50051|нет|
+| notification | Kafka/scheduler; MongoDB |50051 health|нет|
+| audit | Kafka; audit_db append-only |50051 health|нет|
+| admin-bff | gRPC без БД |50051|нет|
+| mock-bank, mock-merchant-crm, mock-logistics | отдельные внешние FastAPI mocks, собственные volumes |8000|нет|
+| postgres, redis/replica, kafka, elasticsearch, mongo | реальные хранилища |5432,6379,9092,9200,27017|нет|
+| migrate, seed, maintenance | отдельные технические jobs |—|нет|
+
+[HLD и взаимодействия](docs/ARCHITECTURE.md), [исходные и физические ERD](docs/erd/), [решения и enum](docs/DECISIONS.md), [production sizing](docs/CAPACITY.md).
+
+## Проверки
+
+```sh
+# Ускоряется только retry clock webhook; production defaults остаются 169s/24h/10.
+docker compose -f docker-compose.yml -f docker-compose.test.yml up -d notification
+docker compose run --rm --no-deps tests pytest -q tests/integration tests/unit --junitxml=/app/artifacts/integration.xml
+docker compose run --rm --no-deps tests python -m scripts.export_schema
+docker compose run --rm --no-deps tests python tests/load/benchmark.py --seconds 10 --users 4
+docker compose run --rm --no-deps tests python tests/load/benchmark.py --scenario checkout --seconds 10 --users 4
+docker compose run --rm --no-deps tests python tests/load/benchmark.py --scenario replay --seconds 10 --users 4
+# Отдельные реальные аварии и stop/up (команда на Mac, не внутри контейнера):
+python3 scripts/verify_resilience.py
+# Вернуть обычный clock notification после тестов:
+docker compose up -d notification
+```
+
+Тесты выполняют реальные HTTPS запросы, gRPC, SQL, Kafka, ES и Mongo. Flash-sale создаёт 100 разных покупателей, запускает 100 одновременных checkout и проверяет ровно 50 успехов/50 отказов при stock50. Fixtures используют уникальные данные; чужие БД и volumes не очищаются. Общий pytest намеренно пропускает два аварийных теста: они выполняются отдельной командой `verify_resilience.py`. Фактические результаты приведены в [журнале](docs/PROGRESS.md); XML и JSON сохраняются в игнорируемом `artifacts/public/`.
+
+`verify_resilience.py` пересоздаёт только Order с одноразовыми fault flags, проверяет pytest, marker и увеличение настоящего Docker RestartCount, затем восстанавливает обычный Order. После этого останавливает свой Kafka, проверяет durable outbox и доставку после восстановления; затем выполняет stop/up всего своего проекта с проверкой семи БД, файлов KYC, Redis, ES, Mongo и mock bank. Тома не удаляются. Отдельный сценарий: `python3 scripts/verify_resilience.py --scenario saga` (также outbox/broker/persistence). Результаты — `resilience-all.json`, `outbox-verified.xml`, `saga-verified.xml`. Перед запуском соберите текущий код; runner монтирует последние scripts/tests, но не подменяет прикладной образ.
+
+Benchmark использует по умолчанию 4 клиента, 10 секунд и паузу 0,1с между операциями. Параметры `--users`, `--seconds`, `--interval` позволяют менять нагрузку; `--output /app/artifacts/load-checkout.json` сохраняет JSON. Отдельно выводятся ошибки checkout и подготовки корзины; p95/p99 считаются по успешным измеренным запросам без времени подготовки корзины. Replay проверяет заголовок `X-Idempotency-Replay`. Эти короткие замеры не подтверждают NFR1 при 1000RPS или SLA.
+
+## Диагностика и остановка
+
+```sh
+docker compose logs --tail=100 gateway order inventory payment
+docker compose logs --tail=100 notification audit catalog
+docker compose exec postgres psql -U postgres -d order_db -c '\dt'
+docker compose exec -e KAFKA_HEAP_OPTS=-Xmx64m kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
+docker compose exec -e KAFKA_HEAP_OPTS=-Xmx64m kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --list
+docker compose exec redis redis-cli INFO persistence
+docker compose exec redis-replica redis-cli INFO replication
+docker compose exec elasticsearch curl -fsS http://localhost:9200/_cluster/health
+docker compose exec mongo mongosh --quiet --eval 'db.adminCommand({ping:1})'
+docker compose ps --all
+docker system df
+docker compose stop
+# Возобновить без удаления данных:
+docker compose up -d
+```
+
+Не удаляйте volumes для обычного перезапуска. При image download ошибках повторите `docker compose pull`; Elasticsearch закреплён на официальном Docker Hub, поскольку docker.elastic.co в текущей среде загружался медленно. Нет нужды менять глобальные Docker настройки или очищать чужие образы. `docker system df` только показывает использование диска. Если Docker сообщает resource exhaustion, посмотрите конкретный unhealthy сервис и его logs.
+
+Секреты не выводятся через `docker compose config` без `--quiet` в публичные артефакты. Логи запросов не содержат Authorization/body; audit payload redacted. Не публикуйте `.srs1`, `.env`, certs/*.key и artifacts/private. Исходники СРС1 исключены также из Docker build context.
+
+## Ограничения и Git
+
+Локальный кластер не является3AZ, не доказывает RPO0/RTO<30s/SLA99.99%, autoscale/1000/5000RPS или PCI сертификацию. Проверенный необязательный профиль Catalog hot standby — `docker-compose.replica.yml`, команда испытания — `python3 scripts/verify_replica.py`. Основной профиль читает primary. Реализован проверяемый copy-only экспорт partitions старше года, но автоматический cold archive ClickHouse/S3 и WORM Object Lock3года требуют отдельного production внедрения. Команды реплики, экспорта и точный план production-приёмки — [DEPLOYMENT](docs/DEPLOYMENT.md). Все отклонения перечислены в COMPLIANCE.
+
+После проверки файлов можно создать локальный репозиторий; публикация выполняется только владельцем:
+
+```sh
+git init
+git status --short
+git add .
+git diff --cached --stat
+git commit -m 'СРС2: микросервисный marketplace и интеграционные проверки'
+# Только после создания собственного remote и проверки исключённых файлов:
+# git remote add origin <URL_ВАШЕГО_РЕПОЗИТОРИЯ>
+# git push -u origin main
+```
+
+URL репозитория пока отсутствует. Снимки экрана и команды для защиты перечислены в REPORT.md.

@@ -1,0 +1,41 @@
+// Только логическая обзорная ERD; межсервисные Ref НЕ являются SQL FK.
+Table users { id uuid [pk] }
+Table merchants { id uuid [pk]
+  user_id uuid [unique] }
+Table categories { id int [pk] }
+Table products { id uuid [pk]
+  merchant_id uuid
+  category_id int }
+Table inventory { id uuid [pk]
+  product_id uuid [unique] }
+Table orders { id uuid [pk]
+  customer_id uuid }
+Table order_items { id uuid [pk]
+  order_id uuid
+  product_id uuid
+  merchant_id uuid }
+Table reviews { id uuid [pk]
+  product_id uuid
+  user_id uuid
+  order_item_id uuid [unique] }
+Table payments { id uuid [pk]
+  order_id uuid }
+Table merchant_transactions { id uuid [pk]
+  merchant_id uuid
+  payment_id uuid
+  order_item_id uuid }
+Ref: merchants.user_id - users.id
+Ref: products.merchant_id > merchants.id
+Ref: products.category_id > categories.id
+Ref: inventory.product_id - products.id
+Ref: orders.customer_id > users.id
+Ref: order_items.order_id > orders.id
+Ref: order_items.product_id > products.id
+Ref: order_items.merchant_id > merchants.id
+Ref: reviews.product_id > products.id
+Ref: reviews.user_id > users.id
+Ref: reviews.order_item_id - order_items.id
+Ref: payments.order_id > orders.id
+Ref: merchant_transactions.merchant_id > merchants.id
+Ref: merchant_transactions.payment_id > payments.id
+Ref: merchant_transactions.order_item_id > order_items.id

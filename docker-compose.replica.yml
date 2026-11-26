@@ -1,0 +1,87 @@
+{
+  "services": {
+    "postgres": {
+      "command": [
+        "postgres",
+        "-c",
+        "max_connections=200",
+        "-c",
+        "hba_file=/etc/postgresql/srs2-pg_hba.conf",
+        "-c",
+        "wal_keep_size=128MB"
+      ],
+      "volumes": [
+        "./infra/postgres/pg_hba.conf:/etc/postgresql/srs2-pg_hba.conf:ro"
+      ]
+    },
+    "replica-init": {
+      "image": "srs2-marketplace-app:0.1.0",
+      "pull_policy": "never",
+      "command": [
+        "python",
+        "-m",
+        "scripts.prepare_replica"
+      ],
+      "env_file": [
+        ".env"
+      ],
+      "networks": [
+        "private"
+      ],
+      "depends_on": {
+        "postgres": {
+          "condition": "service_healthy"
+        }
+      },
+      "restart": "on-failure"
+    },
+    "postgres-replica": {
+      "image": "postgres:17.6-bookworm@sha256:f3bd19c606e442c3d7bdfa8002e03fe260a1023351e0ea4598032022b68dd6e3",
+      "user": "postgres",
+      "entrypoint": [
+        "sh",
+        "/etc/srs2/standby.sh"
+      ],
+      "environment": {
+        "REPLICATION_PASSWORD": "${REPLICATION_PASSWORD}",
+        "PGDATA": "/var/lib/postgresql/data"
+      },
+      "volumes": [
+        "pg_replica_data:/var/lib/postgresql/data",
+        "./infra/postgres/standby.sh:/etc/srs2/standby.sh:ro"
+      ],
+      "networks": [
+        "private"
+      ],
+      "depends_on": {
+        "replica-init": {
+          "condition": "service_completed_successfully"
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -U postgres && test -f /var/lib/postgresql/data/standby.signal"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 12
+      },
+      "restart": "unless-stopped",
+      "mem_limit": "256m"
+    },
+    "catalog": {
+      "environment": {
+        "DATABASE_READ_URL": "postgresql://catalog_app:${CATALOG_APP_PASSWORD}@postgres-replica:5432/catalog_db"
+      },
+      "depends_on": {
+        "postgres-replica": {
+          "condition": "service_healthy"
+        }
+      }
+    }
+  },
+  "volumes": {
+    "pg_replica_data": {}
+  }
+}

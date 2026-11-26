@@ -1,0 +1,14 @@
+.srs1/
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+secrets/
+certs/*.key
+certs/*.crt
+artifacts/private/
+artifacts/public/

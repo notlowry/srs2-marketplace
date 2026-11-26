@@ -1,0 +1,5 @@
+# Только собственный Order: один реальный crash после резервов до записи orders.
+services:
+  order:
+    environment:
+      CHECKOUT_CRASH_AFTER_RESERVE_ONCE: '1'

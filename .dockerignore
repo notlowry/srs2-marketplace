@@ -1,0 +1,13 @@
+.srs1
+.git
+.env
+.env.*
+!.env.example
+certs
+secrets
+artifacts
+__pycache__
+.pytest_cache
+.venv
+*.pyc
+CODEX_TASK.md

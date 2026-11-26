@@ -1,0 +1,167 @@
+// Фактическая DDL: registry/technical tables включены; partition children опущены.
+Enum alert_status {
+  open
+  resolved
+  blocked
+}
+Enum payment_status {
+  pending
+  requires_action
+  succeeded
+  failed
+  refunded
+  blocked
+}
+Enum payout_status {
+  pending
+  processing
+  succeeded
+  failed
+}
+Enum txn_status {
+  posted
+  pending
+  failed
+}
+Enum txn_type {
+  gross
+  commission
+  refund
+  payout
+  payout_reversal
+}
+Table fraud_alerts {
+  id uuid [not null]
+  payment_id uuid
+  user_id uuid
+  rule varchar [not null]
+  score integer [not null]
+  status alert_status [not null]
+  resolved_by uuid
+  created_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "FOREIGN KEY (payment_id) REFERENCES payments(id); PRIMARY KEY (id); CREATE INDEX fraud_alerts_created_at_idx ON public.fraud_alerts USING btree (created_at); CREATE INDEX fraud_alerts_payment_id_idx ON public.fraud_alerts USING btree (payment_id); CREATE UNIQUE INDEX fraud_alerts_pkey ON public.fraud_alerts USING btree (id); CREATE INDEX fraud_alerts_status_idx ON public.fraud_alerts USING btree (status); CREATE INDEX fraud_alerts_user_id_idx ON public.fraud_alerts USING btree (user_id)"
+}
+Table merchant_transactions {
+  id uuid [not null]
+  merchant_id uuid [not null]
+  payment_id uuid
+  order_item_id uuid
+  type txn_type [not null]
+  amount numeric(12,2) [not null]
+  status txn_status [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "FOREIGN KEY (payment_id) REFERENCES payments(id); PRIMARY KEY (id); CREATE INDEX ledger_merchant_date_status ON public.merchant_transactions USING btree (merchant_id, created_at, status); CREATE INDEX merchant_transactions_created_at_idx ON public.merchant_transactions USING btree (created_at); CREATE INDEX merchant_transactions_merchant_id_idx ON public.merchant_transactions USING btree (merchant_id); CREATE INDEX merchant_transactions_order_item_id_idx ON public.merchant_transactions USING btree (order_item_id); CREATE INDEX merchant_transactions_payment_id_idx ON public.merchant_transactions USING btree (payment_id); CREATE UNIQUE INDEX merchant_transactions_pkey ON public.merchant_transactions USING btree (id); CREATE INDEX merchant_transactions_status_idx ON public.merchant_transactions USING btree (status); CREATE UNIQUE INDEX uq_ledger ON public.merchant_transactions USING btree (payment_id, order_item_id, type) WHERE (payment_id IS NOT NULL)"
+}
+Table outbox_events {
+  id uuid [not null]
+  aggregate_id uuid [not null]
+  event_type varchar [not null]
+  payload jsonb [not null]
+  published boolean [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "PRIMARY KEY (id); CREATE INDEX outbox_events_aggregate_id_idx ON public.outbox_events USING btree (aggregate_id); CREATE INDEX outbox_events_created_at_idx ON public.outbox_events USING btree (created_at); CREATE UNIQUE INDEX outbox_events_pkey ON public.outbox_events USING btree (id); CREATE INDEX outbox_unpublished ON public.outbox_events USING btree (created_at) WHERE (NOT published)"
+}
+Table payment_callbacks {
+  id varchar [not null]
+  payload jsonb [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "PRIMARY KEY (id); CREATE UNIQUE INDEX payment_callbacks_pkey ON public.payment_callbacks USING btree (id)"
+}
+Table payment_requests {
+  actor_id uuid [not null]
+  request_key varchar [not null]
+  fingerprint varchar [not null]
+  payment_id uuid [not null]
+  indexes {
+    (actor_id, request_key) [pk]
+  }
+  Note: "FOREIGN KEY (payment_id) REFERENCES payments(id); PRIMARY KEY (actor_id, request_key); CREATE UNIQUE INDEX payment_requests_pkey ON public.payment_requests USING btree (actor_id, request_key)"
+}
+Table payment_snapshots {
+  payment_id uuid [not null]
+  customer_id uuid [not null]
+  items jsonb [not null]
+  indexes {
+    (payment_id) [pk]
+  }
+  Note: "FOREIGN KEY (payment_id) REFERENCES payments(id); PRIMARY KEY (payment_id); CREATE UNIQUE INDEX payment_snapshots_pkey ON public.payment_snapshots USING btree (payment_id)"
+}
+Table payments {
+  id uuid [not null]
+  order_id uuid [not null]
+  amount numeric(12,2) [not null]
+  currency varchar(3) [not null]
+  status payment_status [not null]
+  card_token varchar
+  card_last4 varchar(4)
+  idempotency_key varchar [not null]
+  acquirer_rrn varchar
+  failure_reason varchar
+  created_at timestamptz [not null]
+  updated_at timestamptz
+  indexes {
+    (acquirer_rrn) [unique]
+    (idempotency_key) [unique]
+    (id) [pk]
+  }
+  Note: "UNIQUE (acquirer_rrn); CHECK ((amount > (0)::numeric)); UNIQUE (idempotency_key); PRIMARY KEY (id); CREATE UNIQUE INDEX payments_acquirer_rrn_key ON public.payments USING btree (acquirer_rrn); CREATE INDEX payments_created_at_idx ON public.payments USING btree (created_at); CREATE UNIQUE INDEX payments_idempotency_key_key ON public.payments USING btree (idempotency_key); CREATE INDEX payments_order_id_idx ON public.payments USING btree (order_id); CREATE UNIQUE INDEX payments_pkey ON public.payments USING btree (id); CREATE INDEX payments_status_idx ON public.payments USING btree (status); CREATE UNIQUE INDEX uq_active_intent ON public.payments USING btree (order_id) WHERE (status = ANY (ARRAY['pending'::payment_status, 'requires_action'::payment_status])); CREATE UNIQUE INDEX uq_payment_succeeded ON public.payments USING btree (order_id) WHERE (status = 'succeeded'::payment_status)"
+}
+Table payout_requests {
+  payout_id uuid [not null]
+  merchant_id uuid [not null]
+  request_key varchar [not null]
+  fingerprint varchar [not null]
+  iban_encrypted varchar [not null]
+  indexes {
+    (merchant_id, request_key) [unique]
+    (payout_id) [pk]
+  }
+  Note: "UNIQUE (merchant_id, request_key); FOREIGN KEY (payout_id) REFERENCES payouts(id); PRIMARY KEY (payout_id); CREATE UNIQUE INDEX payout_requests_merchant_id_request_key_key ON public.payout_requests USING btree (merchant_id, request_key); CREATE UNIQUE INDEX payout_requests_pkey ON public.payout_requests USING btree (payout_id)"
+}
+Table payouts {
+  id uuid [not null]
+  merchant_id uuid [not null]
+  amount numeric(12,2) [not null]
+  iban_masked varchar [not null]
+  status payout_status [not null]
+  requested_at timestamptz [not null]
+  processed_at timestamptz
+  indexes {
+    (id) [pk]
+  }
+  Note: "CHECK ((amount > (0)::numeric)); PRIMARY KEY (id); CREATE INDEX payouts_merchant_id_idx ON public.payouts USING btree (merchant_id); CREATE UNIQUE INDEX payouts_pkey ON public.payouts USING btree (id); CREATE INDEX payouts_status_idx ON public.payouts USING btree (status)"
+}
+Table processed_events {
+  event_id uuid [not null]
+  processed_at timestamptz [not null]
+  indexes {
+    (event_id) [pk]
+  }
+  Note: "PRIMARY KEY (event_id); CREATE UNIQUE INDEX processed_events_pkey ON public.processed_events USING btree (event_id)"
+}
+Table schema_migrations {
+  version varchar [not null]
+  checksum varchar [not null]
+  applied_at timestamptz [not null]
+  indexes {
+    (version) [pk]
+  }
+  Note: "PRIMARY KEY (version); CREATE UNIQUE INDEX schema_migrations_pkey ON public.schema_migrations USING btree (version)"
+}
+Ref: fraud_alerts.payment_id > payments.id
+Ref: merchant_transactions.payment_id > payments.id
+Ref: payment_requests.payment_id > payments.id
+Ref: payment_snapshots.payment_id > payments.id
+Ref: payout_requests.payout_id > payouts.id

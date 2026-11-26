@@ -1,0 +1,5 @@
+*.pdf binary
+*.docx binary
+*.png binary
+# Подлинный stdout psql содержит выравнивающие пробелы; не менять доказательства.
+docs/review/evidence-pages/** -whitespace

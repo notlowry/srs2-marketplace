@@ -1,0 +1,107 @@
+// Фактическая DDL: registry/technical tables включены; partition children опущены.
+Enum product_status {
+  draft
+  active
+  archived
+  blocked
+}
+Enum review_status {
+  visible
+  hidden
+}
+Table categories {
+  id integer [not null]
+  name varchar [not null]
+  parent_id integer
+  commission_rate numeric(5,2) [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "CHECK (((commission_rate >= (0)::numeric) AND (commission_rate <= (100)::numeric))); FOREIGN KEY (parent_id) REFERENCES categories(id); PRIMARY KEY (id); CREATE INDEX categories_parent_id_idx ON public.categories USING btree (parent_id); CREATE UNIQUE INDEX categories_pkey ON public.categories USING btree (id)"
+}
+Table outbox_events {
+  id uuid [not null]
+  aggregate_id uuid [not null]
+  event_type varchar [not null]
+  payload jsonb [not null]
+  published boolean [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "PRIMARY KEY (id); CREATE UNIQUE INDEX outbox_events_pkey ON public.outbox_events USING btree (id); CREATE INDEX outbox_unpublished ON public.outbox_events USING btree (created_at) WHERE (NOT published)"
+}
+Table processed_events {
+  event_id uuid [not null]
+  processed_at timestamptz [not null]
+  indexes {
+    (event_id) [pk]
+  }
+  Note: "PRIMARY KEY (event_id); CREATE UNIQUE INDEX processed_events_pkey ON public.processed_events USING btree (event_id)"
+}
+Table product_attributes {
+  id uuid [not null]
+  product_id uuid [not null]
+  name varchar [not null]
+  value varchar [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "PRIMARY KEY (id); FOREIGN KEY (product_id) REFERENCES products(id); CREATE UNIQUE INDEX product_attributes_pkey ON public.product_attributes USING btree (id); CREATE INDEX product_attributes_product_id_idx ON public.product_attributes USING btree (product_id)"
+}
+Table product_images {
+  id uuid [not null]
+  product_id uuid [not null]
+  url varchar [not null]
+  sort_order integer [not null]
+  indexes {
+    (id) [pk]
+  }
+  Note: "PRIMARY KEY (id); FOREIGN KEY (product_id) REFERENCES products(id); CREATE UNIQUE INDEX product_images_pkey ON public.product_images USING btree (id); CREATE INDEX product_images_product_id_idx ON public.product_images USING btree (product_id)"
+}
+Table products {
+  id uuid [not null]
+  merchant_id uuid [not null]
+  category_id integer [not null]
+  title varchar [not null]
+  description text
+  price numeric(12,2) [not null]
+  status product_status [not null]
+  rating_avg numeric(3,2) [not null]
+  reviews_count integer [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz
+  indexes {
+    (id) [pk]
+  }
+  Note: "FOREIGN KEY (category_id) REFERENCES categories(id); CHECK ((((rating_avg >= (0)::numeric) AND (rating_avg <= (5)::numeric)) AND (reviews_count >= 0))); PRIMARY KEY (id); CHECK ((price > (0)::numeric)); CREATE INDEX products_category_id_idx ON public.products USING btree (category_id); CREATE INDEX products_created_at_idx ON public.products USING btree (created_at); CREATE INDEX products_merchant_id_idx ON public.products USING btree (merchant_id); CREATE UNIQUE INDEX products_pkey ON public.products USING btree (id); CREATE INDEX products_status_idx ON public.products USING btree (status)"
+}
+Table reviews {
+  id uuid [not null]
+  product_id uuid [not null]
+  user_id uuid [not null]
+  order_item_id uuid [not null]
+  rating integer [not null]
+  comment text
+  status review_status [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (order_item_id) [unique]
+    (id) [pk]
+  }
+  Note: "CHECK (((rating >= 1) AND (rating <= 5))); UNIQUE (order_item_id); PRIMARY KEY (id); FOREIGN KEY (product_id) REFERENCES products(id); CREATE INDEX reviews_created_at_idx ON public.reviews USING btree (created_at); CREATE INDEX reviews_order_item_id_idx ON public.reviews USING btree (order_item_id); CREATE UNIQUE INDEX reviews_order_item_id_key ON public.reviews USING btree (order_item_id); CREATE UNIQUE INDEX reviews_pkey ON public.reviews USING btree (id); CREATE INDEX reviews_product_id_idx ON public.reviews USING btree (product_id); CREATE INDEX reviews_status_idx ON public.reviews USING btree (status); CREATE INDEX reviews_user_id_idx ON public.reviews USING btree (user_id)"
+}
+Table schema_migrations {
+  version varchar [not null]
+  checksum varchar [not null]
+  applied_at timestamptz [not null]
+  indexes {
+    (version) [pk]
+  }
+  Note: "PRIMARY KEY (version); CREATE UNIQUE INDEX schema_migrations_pkey ON public.schema_migrations USING btree (version)"
+}
+Ref: categories.parent_id > categories.id
+Ref: product_attributes.product_id > products.id
+Ref: product_images.product_id > products.id
+Ref: products.category_id > categories.id
+Ref: reviews.product_id > products.id
