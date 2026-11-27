@@ -54,6 +54,17 @@ def callback(p,ctx):
         if previous:
             require(previous['payload']==safe,409,'Event ID использован с другим payload')
             return {'id':str(pay['id']),'status':pay['status'],'duplicate':True}
+        if pay['status']=='blocked' and pay['failure_reason']=='admin_block':
+            # Банк мог завершить уже начатый challenge одновременно с блокировкой.
+            # Устойчивый refund по payment_id безопасен при повторе callback/crash.
+            if body['status']=='succeeded':
+                bank.post('/refunds',dict(payment_id=str(pay['id']),order_id=str(pay['order_id'])))
+            c.execute('INSERT INTO payment_callbacks(id,payload) VALUES(%s,%s)',(body['event_id'],Jsonb(safe)))
+            c.execute('UPDATE payments SET acquirer_rrn=%s,card_token=%s,card_last4=%s,updated_at=now() WHERE id=%s',
+                      (body['rrn'],encrypt(body['card_token']),body['last4'],pay['id']))
+            event(c,ctx,'payment.failed',pay['id'],dict(order_id=str(pay['order_id']),
+                  reason='admin_block',bank_refunded=body['status']=='succeeded'))
+            return {'id':str(pay['id']),'status':'blocked'}
         if pay['status'] in ('succeeded','refunded','failed','blocked'):
             require(pay['status']==body['status'] or pay['status']=='refunded' and body['status']=='succeeded' or pay['status']=='blocked' and body['status']=='failed',409,'Платёж уже завершён')
             return {'id':str(pay['id']),'status':pay['status'],'duplicate':True}
@@ -136,6 +147,7 @@ def handle(op,p,ctx):
         with db() as c:
             row=one(c,'SELECT p.*,s.customer_id FROM payments p JOIN payment_snapshots s ON s.payment_id=p.id WHERE p.id=%s',(p['id'],))
             require(str(row['customer_id'])==who,403,'Чужой платёж')
+            require(row['status']!='blocked',409,'Платёж заблокирован')
             return intent_view(row)
     if op=='transactions': return ledger(p,ctx)
     if op=='payout': return payout(p,ctx)
@@ -148,7 +160,9 @@ def handle(op,p,ctx):
             if p['status']=='blocked' and row['payment_id']:
                 pay=one(c,'SELECT * FROM payments WHERE id=%s FOR UPDATE',(row['payment_id'],))
                 require(pay['status'] not in ('succeeded','refunded'),409,'Завершённое списание нельзя блокировать')
-                c.execute("UPDATE payments SET status='blocked',updated_at=now() WHERE id=%s",(pay['id'],))
+                if pay['status']!='blocked':
+                    c.execute("UPDATE payments SET status='blocked',failure_reason='admin_block',updated_at=now() WHERE id=%s",(pay['id'],))
+                    event(c,ctx,'payment.failed',pay['id'],dict(order_id=str(pay['order_id']),reason='admin_block'))
             event(c,ctx,'payment.fraud_resolved',row['id'],{'status':p['status']})
             return row
     raise Error(404,'Неизвестная операция Payment')

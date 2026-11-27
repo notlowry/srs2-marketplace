@@ -1,0 +1,9 @@
+{
+  "files.exclude": {
+    ".srs1": true,
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "artifacts/private": true
+  },
+  "search.exclude": {"artifacts": true, ".srs1": true}
+}

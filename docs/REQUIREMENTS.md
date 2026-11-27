@@ -2,7 +2,7 @@
 
 Статус «проверено» означает фактический запуск указанной проверки. Численные NFR сохраняются как цели до измерений.
 
-Контрольная точка 2026-11-26: обязательная локальная реализация завершена. Итоговый прогон **45 passed, 2 skipped, 51.08s** (integration-review.xml). Все 35 API, структуры успешных ответов, MIME экспорта и 27 исходных таблиц проверены. Flash-sale 100/50: 50 HTTP201 / 50 HTTP409 без oversell. Четыре реальных аварийных сценария текущей сборки прошли за 187.68s. Catalog create/update/review/hide: 0.115–0.196s при цели ≤3s. Необязательная PostgreSQL standby и copy-only экспорт старых partitions реально проверены. Численные production NFR сохраняют статус «частично»; разрешённые §7 локальные границы описаны в [DEPLOYMENT](DEPLOYMENT.md).
+Контрольная точка27.11.2026: **46 passed,2 skipped,46,46 с** (`integration-clean.xml`). Отдельно прошли оба fault-теста и все4сценария восстановления за187,13 с. Все35API и27таблиц проверены. Flash100/50:50HTTP201/50HTTP409. Фильтр рейтинга, альтернативная оплата и фактическая блокировка intent подтверждены регрессионными тестами. Production NFR сохраняют статус «частично»; границы и план — [ARCHITECTURE](ARCHITECTURE.md).
 
 ## Функциональные требования
 
@@ -22,7 +22,7 @@
 | A1 | KYC | СРС1 этап 1, стр. 2–4; ТЗ §1 | services/merchant/ | tests/integration/test_api.py::test_02_complete_workflow_all_35_operations | проверено |
 | A2 | Модерация | СРС1 этап 1, стр. 2–4; ТЗ §1 | services/catalog/ | tests/integration/test_failures.py::test_blocked_archived_checkout_and_cache_invalidation; test_api.py::test_02_complete_workflow_all_35_operations | проверено |
 | A3 | Комиссии | СРС1 этап 1, стр. 2–4; ТЗ §1 | services/catalog/ | tests/integration/test_api.py::test_02_complete_workflow_all_35_operations | проверено |
-| A4 | Фрод и блокировки | СРС1 этап 1, стр. 2–4; ТЗ §1 | services/admin_bff/ | tests/integration/test_api.py::test_02_complete_workflow_all_35_operations; test_03_security_input_and_ownership | проверено |
+| A4 | Фрод и блокировки | СРС1 этап 1, стр. 2–4; ТЗ §1 | services/admin_bff/; services/payment/ | tests/integration/test_admin_block.py; test_api.py::test_03_security_input_and_ownership | проверено |
 
 ## Нефункциональные требования
 
@@ -112,15 +112,15 @@
 
 | Диаграмма | Источник | Воспроизводимая реализация | Проверка | Статус |
 |---|---|---|---|---|
-| hld | .srs1/diagrams/hld.png; DOCX стр. 10–21 | docs/ARCHITECTURE.md / docs/erd/ | исходник сверен; test_schema выполнен; physical DBML в docs/erd | проверено |
-| logical-erd | .srs1/diagrams/logical-erd.png; DOCX стр. 10–21 | docs/ARCHITECTURE.md / docs/erd/ | исходник сверен; test_schema выполнен; physical DBML в docs/erd | проверено |
-| auth-erd | .srs1/diagrams/auth-erd.png; DOCX стр. 10–21 | docs/ARCHITECTURE.md / docs/erd/ | исходник сверен; test_schema выполнен; physical DBML в docs/erd | проверено |
-| merchant-erd | .srs1/diagrams/merchant-erd.png; DOCX стр. 10–21 | docs/ARCHITECTURE.md / docs/erd/ | исходник сверен; test_schema выполнен; physical DBML в docs/erd | проверено |
-| catalog-erd | .srs1/diagrams/catalog-erd.png; DOCX стр. 10–21 | docs/ARCHITECTURE.md / docs/erd/ | исходник сверен; test_schema выполнен; physical DBML в docs/erd | проверено |
-| inventory-erd | .srs1/diagrams/inventory-erd.png; DOCX стр. 10–21 | docs/ARCHITECTURE.md / docs/erd/ | исходник сверен; test_schema выполнен; physical DBML в docs/erd | проверено |
-| order-erd | .srs1/diagrams/order-erd.png; DOCX стр. 10–21 | docs/ARCHITECTURE.md / docs/erd/ | исходник сверен; test_schema выполнен; physical DBML в docs/erd | проверено |
-| payment-erd | .srs1/diagrams/payment-erd.png; DOCX стр. 10–21 | docs/ARCHITECTURE.md / docs/erd/ | исходник сверен; test_schema выполнен; physical DBML в docs/erd | проверено |
-| audit-erd | .srs1/diagrams/audit-erd.png; DOCX стр. 10–21 | docs/ARCHITECTURE.md / docs/erd/ | исходник сверен; test_schema выполнен; physical DBML в docs/erd | проверено |
+| hld | .srs1/diagrams/hld.png; DOCX стр. 10–21 | docs/diagrams/; docs/erd/ | исходник сверен; test_schema; SVG/PNG визуально проверены | проверено |
+| logical-erd | .srs1/diagrams/logical-erd.png; DOCX стр. 10–21 | docs/diagrams/; docs/erd/ | исходник сверен; test_schema; SVG/PNG визуально проверены | проверено |
+| auth-erd | .srs1/diagrams/auth-erd.png; DOCX стр. 10–21 | docs/diagrams/; docs/erd/ | исходник сверен; test_schema; SVG/PNG визуально проверены | проверено |
+| merchant-erd | .srs1/diagrams/merchant-erd.png; DOCX стр. 10–21 | docs/diagrams/; docs/erd/ | исходник сверен; test_schema; SVG/PNG визуально проверены | проверено |
+| catalog-erd | .srs1/diagrams/catalog-erd.png; DOCX стр. 10–21 | docs/diagrams/; docs/erd/ | исходник сверен; test_schema; SVG/PNG визуально проверены | проверено |
+| inventory-erd | .srs1/diagrams/inventory-erd.png; DOCX стр. 10–21 | docs/diagrams/; docs/erd/ | исходник сверен; test_schema; SVG/PNG визуально проверены | проверено |
+| order-erd | .srs1/diagrams/order-erd.png; DOCX стр. 10–21 | docs/diagrams/; docs/erd/ | исходник сверен; test_schema; SVG/PNG визуально проверены | проверено |
+| payment-erd | .srs1/diagrams/payment-erd.png; DOCX стр. 10–21 | docs/diagrams/; docs/erd/ | исходник сверен; test_schema; SVG/PNG визуально проверены | проверено |
+| audit-erd | .srs1/diagrams/audit-erd.png; DOCX стр. 10–21 | docs/diagrams/; docs/erd/ | исходник сверен; test_schema; SVG/PNG визуально проверены | проверено |
 
 ## Архитектурные компоненты
 
@@ -156,14 +156,14 @@
 
 Дополнительные проверки: scripts/verify_resilience.py (Order ACK/Saga crash с Docker restart, Kafka outage, stop/up persistence) и scripts/export_schema.py (фактические PK/FK/indexes/partition keys). Все четыре сценария runner прошли; физические DBML сохранены в docs/erd. Точные команды и свидетельства — в PROGRESS.
 
-## Проверка комплекта отчёта26.11.2026
+## Финальная проверка27.11.2026
 
-Для владельца подготовлен отчёт в docs/review/. Актуальный pytest: 45 passed, 2 skipped, 51.08s. Response/error schemas, callback bodies и MIME присутствуют. Реальные JSON проверяются в Api.request. Измерения каталога — catalog-visibility.json; hot standby/routing/outage — replica-summary.json; integrity архива — archive-summary.json. Производственная сертификация, 3AZ, целевая нагрузка и S3 WORM не выдаются за пройденные локальные испытания.
+Академический отчёт и PDF подготовлены отдельно от прежнего SRS2_REVIEW. Последний сохранён во внешнем архиве. Итоговый pytest46passed/2skipped за46,46с; отдельные fault runs и Kafka/persistence прошли. Матрица включает C1; рейтинг и альтернативная оплата проверены явно. Реальная блокировка pending intent проверена в test_admin_block.py. Каталог после очистки:0,1266–0,1708с при deadline3с. Production NFR остаются целями.
 
 | Дополнительный пункт | Источник | Реализация | Реальная проверка | Статус |
 |---|---|---|---|---|
 | Схемы ответа/error/MIME | ТЗ §4 | services/gateway/responses.py; shared/callbacks.py | test_01_openapi_exact_operations; реальные JSON через Api.request | проверено |
 | Catalog visibility ≤3s | ТЗ §6 | services/catalog/domain.py; shared/worker.py | catalog-visibility.json, create/update/review/hide | проверено |
 | Catalog hot standby/routing | ТЗ §6–7, необязательный профиль | docker-compose.replica.yml; shared/db.py | scripts/verify_replica.py, реальный stop/start | проверено |
-| Экспорт partitions старше года | ТЗ §7, разрешённая локальная граница | scripts/archive.py; docs/DEPLOYMENT.md | test_archive.py; источник сохранён, повреждение отвергнуто | проверено |
-| S3 Object Lock, eviction и restore | ТЗ §7, production objective | docs/DEPLOYMENT.md, точный план | NOT RUN, локальный S3 не развёрнут | частично |
+| Экспорт partitions старше года | ТЗ §7, разрешённая локальная граница | scripts/archive.py; docs/ARCHITECTURE.md | test_archive.py; источник сохранён, повреждение отвергнуто | проверено |
+| S3 Object Lock, eviction и restore | ТЗ §7, production objective | docs/ARCHITECTURE.md, точный план | NOT RUN, локальный S3 не развёрнут | частично |

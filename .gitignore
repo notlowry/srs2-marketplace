@@ -1,4 +1,4 @@
-.srs1/
+.srs1
 .env
 .env.*
 !.env.example

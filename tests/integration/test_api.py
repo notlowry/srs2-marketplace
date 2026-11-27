@@ -174,10 +174,13 @@ def test_02_complete_workflow_all_35_operations(api,admin,seller,seller2):
     started=time.monotonic()
     review=api.request('POST','/v1/reviews',token,expect=201,json=dict(product_id=product['id'],order_item_id=item['id'],rating=5,comment='Учебный отзыв')).json()
     catalog_visibility('review_rating',started,lambda:api.request('GET','/v1/products/'+product['id']).json()['reviews_count']==1)
+    rated=api.request('GET','/v1/products',params={'category_id':api.category_id,'q':product['title'],'min_rating':'5','attributes':'{"color":"black"}'}).json()
+    assert rated['search_backend']=='elasticsearch' and any(p['id']==product['id'] for p in rated['items'])
     api.request('POST','/v1/reviews',token,expect=409,json=dict(product_id=product['id'],order_item_id=item['id'],rating=4))
     started=time.monotonic()
     api.request('PATCH','/v1/admin/reviews/'+review['id']+'/hide',admin)
     catalog_visibility('hidden_review_rating',started,lambda:api.request('GET','/v1/products/'+product['id']).json()['reviews_count']==0)
+    assert not any(p['id']==product['id'] for p in api.request('GET','/v1/products',params={'category_id':api.category_id,'q':product['title'],'min_rating':'5'}).json()['items'])
     def balance():
         r=api.request('GET','/v1/merchant/transactions',mt,params={'status':'posted','from':(datetime.now(timezone.utc)-timedelta(days=1)).isoformat()}).json()
         return r if r['balance']=='88.00' else False
@@ -283,6 +286,7 @@ def test_04_idempotency_concurrent_durable_and_payment_locks(api,seller):
         assert c.execute('SELECT count(*) n FROM merchant_transactions WHERE payment_id=%s',(intents[0]['id'],)).fetchone()['n']==2
     external=httpx.get('http://mock-bank:8000/state',headers={'X-Demo-Control-Key':os.environ['DEMO_CONTROL_KEY']}).json()
     assert external['intent:'+intents[0]['id']]['charges']==1
+    assert external['intent:'+intents[0]['id']]['callback']['card_token']=='mock_alt_success'
     body=external['intent:'+intents[0]['id']]['callback']
     for modified in [dict(body,amount='1.00'),dict(body,rrn='WRONG')]:
         raw=dumps(modified);ts=str(int(time.time()))

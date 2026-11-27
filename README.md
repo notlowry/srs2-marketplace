@@ -2,9 +2,9 @@
 
 Учебный backend по архитектуре СРС1: отдельные сервисы, семь PostgreSQL БД, настоящий gRPC, Kafka, Redis, Elasticsearch и MongoDB. UI не требуется; клиентский API и Swagger доступны через HTTPS Gateway. Статус фактических проверок: [PROGRESS](docs/PROGRESS.md), [матрица](docs/REQUIREMENTS.md), [соответствие](docs/COMPLIANCE.md), [отчёт](docs/REPORT.md).
 
-Полный отчёт для проверки владельцем: [DOCX](docs/review/SRS2_REVIEW.docx), [PDF](docs/review/SRS2_REVIEW.pdf). Встроены 23 настоящих изображения, сверка регламента, команды и контрольные суммы. Итоговый прогон: **45 passed, 2 skipped, 51.08s**. Схемы ответов OpenAPI завершены, задержка каталога измерена, необязательная PostgreSQL standby проверена. Версия для преподавателя готовится только по отдельной команде.
+Проверено 27.11.2026: **46 passed, 2 skipped, 46,46 с**. Оба аварийных теста прошли отдельно с реальным перезапуском Docker. Kafka outage и stop/up всех хранилищ прошли; четыре сценария заняли 187,13 с. Flash-sale100/50: ровно50 успешных checkout, oversell отсутствует. Production NFR остаются целями.
 
-Проверено 26.11.2026: общий pytest **45 passed, 2 skipped**; оба аварийных теста прошли отдельно с настоящим перезапуском Docker. Отключение Kafka и stop/up всех хранилищ прошли. Flash-sale при 100 конкурентных checkout и остатке 50 дал ровно 50 успехов и 50 отказов без oversell. Production NFR сохраняются как цели; локальные результаты и разрешённые §7 границы приведены в отчёте.
+[Простая инструкция демонстрации](DEMO_GUIDE.md). Финальный академический отчёт DOCX/PDF и записка соответствия находятся вне workspace: `../SRS2_SUBMISSION/`. Исходный текст отчёта — [REPORT](docs/REPORT.md). Предыдущие материалы сохранены в `../SRS2_ARCHIVE/`; они не требуются для запуска скачанного кода. GitHub-публикация ожидает согласования.
 
 ## Запуск на чистом Mac с Apple Silicon
 
@@ -96,7 +96,7 @@ docker compose run --rm --no-deps -e BASE_URL=https://gateway:8443 tests python 
 | postgres, redis/replica, kafka, elasticsearch, mongo | реальные хранилища |5432,6379,9092,9200,27017|нет|
 | migrate, seed, maintenance | отдельные технические jobs |—|нет|
 
-[HLD и взаимодействия](docs/ARCHITECTURE.md), [исходные и физические ERD](docs/erd/), [решения и enum](docs/DECISIONS.md), [production sizing](docs/CAPACITY.md).
+[HLD и взаимодействия](docs/ARCHITECTURE.md), [исходные и физические ERD](docs/erd/), [решения и enum](docs/DECISIONS.md), [production sizing](docs/ARCHITECTURE.md).
 
 ## Проверки
 
@@ -145,19 +145,21 @@ docker compose up -d
 
 ## Ограничения и Git
 
-Локальный кластер не является3AZ, не доказывает RPO0/RTO<30s/SLA99.99%, autoscale/1000/5000RPS или PCI сертификацию. Проверенный необязательный профиль Catalog hot standby — `docker-compose.replica.yml`, команда испытания — `python3 scripts/verify_replica.py`. Основной профиль читает primary. Реализован проверяемый copy-only экспорт partitions старше года, но автоматический cold archive ClickHouse/S3 и WORM Object Lock3года требуют отдельного production внедрения. Команды реплики, экспорта и точный план production-приёмки — [DEPLOYMENT](docs/DEPLOYMENT.md). Все отклонения перечислены в COMPLIANCE.
+Локальный кластер не является3AZ, не доказывает RPO0/RTO<30s/SLA99.99%, autoscale/1000/5000RPS или PCI сертификацию. Проверенный необязательный профиль Catalog hot standby — `docker-compose.replica.yml`, команда испытания — `python3 scripts/verify_replica.py`. Основной профиль читает primary. Реализован проверяемый copy-only экспорт partitions старше года, но автоматический cold archive ClickHouse/S3 и WORM Object Lock3года требуют отдельного production внедрения. Команды реплики, экспорта и точный план production-приёмки — [архитектура и дополнительные профили](docs/ARCHITECTURE.md). Все отклонения перечислены в COMPLIANCE.
 
-После проверки файлов можно создать локальный репозиторий; публикация выполняется только владельцем:
+Локальный Git-репозиторий подготовлен; рекомендуемое имя удалённого репозитория — `srs2-marketplace`. Публичного remote пока нет, push без разрешения не выполняется. После согласованной публикации ссылка добавляется в отчёт и комплект сдачи.
 
-```sh
-git init
-git status --short
-git add .
-git diff --cached --stat
-git commit -m 'СРС2: микросервисный marketplace и интеграционные проверки'
-# Только после создания собственного remote и проверки исключённых файлов:
-# git remote add origin <URL_ВАШЕГО_РЕПОЗИТОРИЯ>
-# git push -u origin main
+## Структура
+
+```text
+services/          Gateway, 9 сервисов/BFF и 3 внешних mock
+shared/ proto/     транспорт, безопасность, события, protobuf
+migrations/ infra/ SQL-версии, роли и инфраструктурные настройки
+scripts/           setup, seed, проверки, архивирование и отчёт
+tests/             integration, unit, load
+docs/              матрица, архитектура, решения, схемы, исходник отчёта
+artifacts/public/  генерируемые результаты локальных проверок (не Git)
+certs/ .env        локальные секреты и сертификаты (не Git)
 ```
 
-URL репозитория пока отсутствует. Снимки экрана и команды для защиты перечислены в REPORT.md.
+Первый запуск чистой копии не требует `.srs1/`, отчётов или архивов: проверяемая транскрипция модели включена в `docs/schema.json`. Приватные исходные материалы не публикуются. `scripts/report.py` создаёт DOCX по `docs/REPORT.md` при установленных изолированных зависимостях `python-docx` и `Pillow`; готовый комплект уже вынесен за пределы проекта.

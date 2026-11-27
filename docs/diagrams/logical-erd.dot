@@ -1,0 +1,36 @@
+digraph ERD {
+  graph [rankdir=LR, nodesep=0.5, ranksep=1, fontname="Times New Roman", fontsize=18, pad=0.1, bgcolor=white];
+  node [shape=record, fontname="Times New Roman", fontsize=18, margin=0.13];
+  edge [arrowsize=0.8, fontname="Times New Roman", fontsize=14];
+  subgraph cluster_auth {label="Auth DB"; users [label="users|PK id: UUID"];}
+  subgraph cluster_merchant {label="Merchant DB"; merchants [label="merchants|PK id: UUID|UQ user_id: UUID"];}
+  subgraph cluster_catalog {label="Catalog DB";
+    categories [label="categories|PK id: int"];
+    products [label="products|PK id: UUID|merchant_id: UUID|FK category_id: int"];
+    reviews [label="reviews|PK id: UUID|FK product_id: UUID|user_id: UUID|UQ order_item_id: UUID"];
+  }
+  subgraph cluster_inventory {label="Inventory DB"; inventory [label="inventory|PK id: UUID|UQ product_id: UUID"];}
+  subgraph cluster_order {label="Order DB";
+    orders [label="orders|PK id: UUID (логический)|customer_id: UUID"];
+    order_items [label="order_items|PK id: UUID|order_id: UUID|product_id: UUID|merchant_id: UUID"];
+  }
+  subgraph cluster_payment {label="Payment DB";
+    payments [label="payments|PK id: UUID|order_id: UUID"];
+    merchant_transactions [label="merchant_transactions|PK id: UUID|merchant_id: UUID|FK payment_id: UUID|order_item_id: UUID"];
+  }
+  merchants -> users [style=dashed,label="1:1"];
+  products -> merchants [style=dashed,label="N:1"];
+  products -> categories [label="N:1"];
+  inventory -> products [style=dashed,label="1:1"];
+  orders -> users [style=dashed,label="N:1"];
+  order_items -> orders [label="N:1 (через registry)"];
+  order_items -> products [style=dashed,label="N:1"];
+  order_items -> merchants [style=dashed,label="N:1"];
+  reviews -> products [label="N:1"];
+  reviews -> users [style=dashed,label="N:1"];
+  reviews -> order_items [style=dashed,label="0..1:1"];
+  payments -> orders [style=dashed,label="N:1"];
+  merchant_transactions -> merchants [style=dashed,label="N:1"];
+  merchant_transactions -> payments [label="N:1"];
+  merchant_transactions -> order_items [style=dashed,label="N:1"];
+}
