@@ -167,3 +167,4 @@
 | Catalog hot standby/routing | ТЗ §6–7, необязательный профиль | docker-compose.replica.yml; shared/db.py | scripts/verify_replica.py, реальный stop/start | проверено |
 | Экспорт partitions старше года | ТЗ §7, разрешённая локальная граница | scripts/archive.py; docs/ARCHITECTURE.md | test_archive.py; источник сохранён, повреждение отвергнуто | проверено |
 | S3 Object Lock, eviction и restore | ТЗ §7, production objective | docs/ARCHITECTURE.md, точный план | NOT RUN, локальный S3 не развёрнут | частично |
+| Публикация кода и ссылка | Финальное задание §7 | https://github.com/notlowry/srs2-marketplace | Публичная страница, README и API без авторизации | проверено |

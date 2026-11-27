@@ -4,14 +4,15 @@
 
 Проверено 27.11.2026: **46 passed, 2 skipped, 46,46 с**. Оба аварийных теста прошли отдельно с реальным перезапуском Docker. Kafka outage и stop/up всех хранилищ прошли; четыре сценария заняли 187,13 с. Flash-sale100/50: ровно50 успешных checkout, oversell отсутствует. Production NFR остаются целями.
 
-[Простая инструкция демонстрации](DEMO_GUIDE.md). Финальный академический отчёт DOCX/PDF и записка соответствия находятся вне workspace: `../SRS2_SUBMISSION/`. Исходный текст отчёта — [REPORT](docs/REPORT.md). Предыдущие материалы сохранены в `../SRS2_ARCHIVE/`; они не требуются для запуска скачанного кода. GitHub-публикация ожидает согласования.
+[Простая инструкция демонстрации](DEMO_GUIDE.md). Финальный академический отчёт DOCX/PDF и записка соответствия находятся вне workspace: `../SRS2_SUBMISSION/`. Исходный текст отчёта — [REPORT](docs/REPORT.md). Предыдущие материалы сохранены в `../SRS2_ARCHIVE/`; они не требуются для запуска скачанного кода. Публичный репозиторий: [https://github.com/notlowry/srs2-marketplace](https://github.com/notlowry/srs2-marketplace).
 
 ## Запуск на чистом Mac с Apple Silicon
 
 Нужны Docker Desktop с поддержкой Compose v2, Python3 и OpenSSL из macOS, VS Code по желанию. Контейнер приложения работает на Python3.12; системный Python3.9 годится для setup. Образы закреплены по version+manifest digest, все проверены на ARM64. Для Docker доступно около8 GiB RAM; уменьшенные JVM heaps указаны в Compose. Другие проекты останавливать не требуется, однако их потребление памяти влияет на скорость.
 
 ```sh
-cd /Users/lowry/Downloads/marketplace-starter
+git clone https://github.com/notlowry/srs2-marketplace.git
+cd srs2-marketplace
 python3 scripts/setup.py
 docker compose version
 docker info
@@ -147,7 +148,7 @@ docker compose up -d
 
 Локальный кластер не является3AZ, не доказывает RPO0/RTO<30s/SLA99.99%, autoscale/1000/5000RPS или PCI сертификацию. Проверенный необязательный профиль Catalog hot standby — `docker-compose.replica.yml`, команда испытания — `python3 scripts/verify_replica.py`. Основной профиль читает primary. Реализован проверяемый copy-only экспорт partitions старше года, но автоматический cold archive ClickHouse/S3 и WORM Object Lock3года требуют отдельного production внедрения. Команды реплики, экспорта и точный план production-приёмки — [архитектура и дополнительные профили](docs/ARCHITECTURE.md). Все отклонения перечислены в COMPLIANCE.
 
-Локальный Git-репозиторий подготовлен; рекомендуемое имя удалённого репозитория — `srs2-marketplace`. Публичного remote пока нет, push без разрешения не выполняется. После согласованной публикации ссылка добавляется в отчёт и комплект сдачи.
+Исходный код опубликован в [https://github.com/notlowry/srs2-marketplace](https://github.com/notlowry/srs2-marketplace). Репозиторий публичный: просмотр README, скачивание ZIP и клонирование не требуют авторизации. Для уже скачанной копии откройте терминал в её корне и выполняйте инструкцию с `python3 scripts/setup.py`; повторное клонирование не нужно.
 
 ## Структура
 
