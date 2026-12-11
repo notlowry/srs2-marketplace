@@ -11,7 +11,7 @@ def main():
     merchants=[]
     for name,role in [('customer','customer'),('merchant','merchant'),('merchant2','merchant'),('pending','merchant'),('admin','admin')]:
         payload=dict(id=identifier(name),email=name+'@demo.local',password=PASSWORD,role=role)
-        if role=='merchant': payload.update(store_name='Демо '+name,legal_name='Учебный продавец '+name,bin_iin='DEMO-'+name)
+        if role=='merchant': payload.update(store_name={'merchant':'Рядом Техника','merchant2':'Дом и свет','pending':'Новая мастерская'}[name],legal_name='Учебный продавец '+name,bin_iin='DEMO-'+name)
         user=call('auth','seed',payload,ctx)
         if role=='merchant':
             profile=call('merchant','provision',dict(user_id=user['id'],store_name=payload['store_name'],legal_name=payload['legal_name'],bin_iin=payload['bin_iin']),ctx)

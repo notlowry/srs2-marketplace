@@ -32,8 +32,10 @@ def main():
                 marker='frontend-demo-v1:'+slug
                 found=next((p for p in existing if p['attributes'].get('demo')==marker),None)
                 if not found:
-                    r=c.post('/v1/products',headers=headers,json=dict(title=title,description=description,price=price,category_id=category,images=['/images/'+image+'.svg'],attributes=dict(attributes,demo=marker)))
+                    r=c.post('/v1/products',headers=headers,json=dict(title=title,description=description,price=price,category_id=category,images=['/images/'+image+'.svg'],attributes=dict(attributes,demo=marker,showcase="ryadom")))
                     r.raise_for_status();found=r.json()
+                if found['attributes'].get('showcase')!='ryadom':
+                    r=c.patch('/v1/products/'+found['id'],headers=headers,json={'attributes':dict(found['attributes'],showcase='ryadom')});r.raise_for_status()
                 r=c.get('/v1/merchant/inventory/'+found['id'],headers=headers)
                 if r.status_code==404:
                     r=c.put('/v1/merchant/inventory/'+found['id'],headers=headers,json={'stock_quantity':stock});r.raise_for_status()

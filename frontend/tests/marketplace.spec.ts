@@ -95,10 +95,18 @@ async function shot(page: Page, file: string) {
       }),
     );
   });
-  await mkdir("../artifacts/public/frontend/screenshots", { recursive: true });
+  await mkdir("../artifacts/public/frontend/final-screenshots", {
+    recursive: true,
+  });
+  if (file === "09-product-review.png") {
+    await page.locator(".main-content").screenshot({
+      path: "../artifacts/public/frontend/final-screenshots/" + file,
+    });
+    return;
+  }
   await page.screenshot({
-    path: "../artifacts/public/frontend/screenshots/" + file,
-    fullPage: true,
+    path: "../artifacts/public/frontend/final-screenshots/" + file,
+    fullPage: false,
   });
 }
 const browserErrors = new WeakMap<Page, string[]>();
@@ -212,7 +220,7 @@ test.describe.serial("Настоящий marketplace через HTTPS и Chrome"
       email: merchantEmail,
       password,
       role: "merchant",
-      store_name: name,
+      store_name: "Учебная мастерская",
       legal_name: "Учебный магазин " + name,
       bin_iin: "DEMO-" + name,
     });
@@ -228,10 +236,13 @@ test.describe.serial("Настоящий marketplace через HTTPS и Chrome"
     await page.getByRole("button", { name: "Загрузить документ" }).click();
     await expect(page.locator(".document-row")).toHaveCount(1);
     await login(page, "admin@demo.local");
-    await findAcrossPages(page, name);
-    const store = page
-      .locator("section")
-      .filter({ has: page.getByRole("heading", { name, exact: true }) });
+    await findAcrossPages(page, "Учебная мастерская");
+    const store = page.locator("section").filter({
+      has: page.getByRole("heading", {
+        name: "Учебная мастерская",
+        exact: true,
+      }),
+    });
     const documentDownload = page.waitForEvent("download");
     await store.getByRole("button", { name: "Скачать документ" }).click();
     const documentFile = await documentDownload;
@@ -247,7 +258,7 @@ test.describe.serial("Настоящий marketplace через HTTPS и Chrome"
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await login(page, merchantEmail, password);
     await page.getByRole("button", { name: "Добавить товар" }).click();
-    productTitle = name + " Наушники";
+    productTitle = "Наушники для учебной покупки";
     await page.getByLabel("Название товара").fill(productTitle);
     await page
       .getByLabel("Описание", { exact: true })
@@ -258,7 +269,7 @@ test.describe.serial("Настоящий marketplace через HTTPS и Chrome"
       .fill("color=green");
     await page.getByRole("button", { name: "Сохранить товар" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    let row = page.getByRole("row").filter({ hasText: productTitle });
+    let row = page.getByRole("row").filter({ hasText: productTitle }).first();
     await row.getByRole("button", { name: "Изменить", exact: true }).click();
     await page
       .getByLabel("Описание", { exact: true })
@@ -493,28 +504,41 @@ test.describe.serial("Настоящий marketplace через HTTPS и Chrome"
     await page.goto("/orders/" + orderId);
     await expect(page.locator(".order-item .status")).toHaveText("Доставлен");
     await page.getByRole("button", { name: "Оставить отзыв" }).click();
-    reviewComment = name + " Всё доставлено";
+    reviewComment = "Заказ доставлен. Товар соответствует описанию.";
     await page.getByLabel("Ваши впечатления").fill(reviewComment);
     await page.getByRole("button", { name: "Опубликовать отзыв" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.goto("/products/" + productId);
     await expect(page.getByText(reviewComment, { exact: true })).toBeVisible();
+    await expect(page.locator(".product-detail .rating")).toContainText("5.00");
+    await expect(page.locator(".product-detail .rating")).toContainText(
+      "Отзывов: 1",
+    );
     await shot(page, "09-product-review.png");
     await login(page, "admin@demo.local");
     await page.getByRole("link", { name: "Отзывы", exact: true }).click();
-    const review = page.locator("article").filter({ hasText: reviewComment });
+    const review = page
+      .locator("article")
+      .filter({ hasText: reviewComment })
+      .first();
     await review.getByRole("button", { name: "Скрыть отзыв" }).click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Подтвердить", exact: true })
       .click();
     await expect(review.getByText("Скрыт", { exact: true })).toBeVisible();
+    await expect
+      .poll(async () => {
+        const r = await request.get("/v1/products/" + productId);
+        return (await r.json()).reviews_count;
+      })
+      .toBe(0);
     await shot(page, "10-admin-reviews.png");
     await page.getByRole("link", { name: "Товары", exact: true }).click();
     await expect(
-      page.getByRole("row").filter({ hasText: productTitle }),
+      page.getByRole("row").filter({ hasText: productTitle }).first(),
     ).toBeVisible();
-    const row = page.getByRole("row").filter({ hasText: productTitle });
+    const row = page.getByRole("row").filter({ hasText: productTitle }).first();
     await row
       .getByRole("button", { name: "Заблокировать", exact: true })
       .click();

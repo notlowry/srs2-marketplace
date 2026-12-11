@@ -120,6 +120,15 @@ export function Catalog() {
     /* Ошибочный фильтр будет показан как HTTP 422, без падения UI. */
   }
   const query = new URLSearchParams(params);
+  const showcase = params.get("view") !== "all";
+  query.delete("view");
+  if (showcase) {
+    let attrs: Record<string, string> = {};
+    try {
+      attrs = JSON.parse(params.get("attributes") || "{}");
+    } catch {}
+    query.set("attributes", JSON.stringify({ ...attrs, showcase: "ryadom" }));
+  }
   query.set("limit", "12");
   const products = useLoad(
     () => request<ProductPage>("/products?" + query, { public: true }),
@@ -175,6 +184,26 @@ export function Catalog() {
         </span>
       </div>
       <section id="catalog">
+        <div className="notice row-between">
+          <span>
+            {showcase
+              ? "Демонстрационная витрина · учебные товары"
+              : "Полный каталог · все активные товары"}
+          </span>
+          <button
+            className="text-button"
+            onClick={() =>
+              setParams((old) => {
+                const next = new URLSearchParams(old);
+                next.set("view", showcase ? "all" : "demo");
+                next.delete("offset");
+                return next;
+              })
+            }
+          >
+            {showcase ? "Открыть полный каталог" : "Вернуться в демовитрину"}
+          </button>
+        </div>
         <PageHead
           eyebrow="НАЙДИТЕ СВОЁ"
           title="Каталог товаров"
@@ -300,7 +329,7 @@ export function Catalog() {
             <button
               className="text-button"
               onClick={() => {
-                setParams({});
+                setParams(showcase ? {} : { view: "all" });
                 setSearch("");
                 window.location.hash = "catalog";
               }}
@@ -377,6 +406,28 @@ export function ProductDetail() {
       { public: true },
     );
   }, [id]);
+  useEffect(() => {
+    let live = true;
+    const timer = setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const [product, items] = await Promise.all([
+          request<Product>(`/products/${id}`, { public: true }),
+          request<Review[]>(`/products/${id}/reviews`, { public: true }),
+        ]);
+        if (live) {
+          p.setData(product);
+          reviews.setData(items);
+        }
+      } catch {
+        /* Последний успешный снимок остаётся видимым. */
+      }
+    }, 2000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [id]);
   if (p.error) return <ErrorBox error={p.error} retry={p.reload} />;
   if (!p.data) return <Spinner />;
   const product = p.data;
@@ -394,18 +445,20 @@ export function ProductDetail() {
           <h1>{product.title}</h1>
           <div className="rating">
             <span>★</span> {product.rating_avg}{" "}
-            <span className="muted">· {product.reviews_count} отзывов</span>
+            <span className="muted">· Отзывов: {product.reviews_count}</span>
           </div>
           <p className="detail-description">
             {product.description || "Продавец пока не добавил описание."}
           </p>
           <dl className="specs">
-            {Object.entries(product.attributes).map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
+            {Object.entries(product.attributes)
+              .filter(([key]) => !["demo", "showcase"].includes(key))
+              .map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
           </dl>
           <div className="purchase-box panel">
             <div>
