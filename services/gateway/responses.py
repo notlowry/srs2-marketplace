@@ -255,6 +255,14 @@ class DeliveryResult(DTO):
     status: Literal['delivered']
     duplicate: bool = False
 
+class AvailabilityView(DTO):
+    available_quantity: int
+
+class StoreView(DTO):
+    id: UUID
+    store_name: str
+    status: Literal['pending', 'active', 'rejected']
+
 
 class ErrorView(DTO):
     detail: str
@@ -275,6 +283,10 @@ class ValidationErrorView(DTO):
 
 
 MODELS = dict(
+    categories=list[CategoryView], product_reviews=list[ReviewView], availability=AvailabilityView,
+    public_store=StoreView, merchant_profile=MerchantView, merchant_documents=list[DocumentView],
+    merchant_products=list[ProductView], inventory_get=InventoryView,
+    admin_products=list[ProductView], admin_reviews=list[ReviewView],
     register=UserView, login=SessionView, refresh=SessionView,
     products=ProductPage, product_get=CachedProductView,
     product_create=ProductView, product_patch=ProductView, review=ReviewView,

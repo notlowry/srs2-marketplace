@@ -31,6 +31,24 @@ def validate_product(p):
     if 'status' in p: require(p['status'] in ('draft','active','archived'),422,'Недопустимый статус')
 
 def handle(op,p,ctx):
+    # Дополнительные операции чтения для UI; существующие мутации не изменены.
+    if op=='categories':
+        with db() as c: return c.execute('SELECT * FROM categories ORDER BY id').fetchall()
+    if op in ('merchant_products','admin_products'):
+        mid=merchant(ctx) if op=='merchant_products' else None
+        if op=='admin_products': ctx.identity('admin')
+        with db() as c:
+            condition='merchant_id=%s' if mid else 'TRUE'
+            args=[mid] if mid else []
+            ids=c.execute('SELECT id FROM products WHERE '+condition+' ORDER BY created_at DESC,id LIMIT %s OFFSET %s',args+[p.get('limit',50),p.get('offset',0)]).fetchall()
+            return [product(c,r['id']) for r in ids]
+    if op in ('reviews','admin_reviews'):
+        if op=='admin_reviews': ctx.identity('admin')
+        with db() as c:
+            if op=='reviews':
+                product(c,p['id'],active=True)
+                return c.execute("SELECT * FROM reviews WHERE product_id=%s AND status='visible' ORDER BY created_at DESC LIMIT %s OFFSET %s",(p['id'],p.get('limit',50),p.get('offset',0))).fetchall()
+            return c.execute('SELECT * FROM reviews ORDER BY created_at DESC LIMIT %s OFFSET %s',(p.get('limit',50),p.get('offset',0))).fetchall()
     if op=='snapshot':
         ctx.internal('order','inventory')
         with db() as c: return product(c,p['id'],active=p.get('active',True))

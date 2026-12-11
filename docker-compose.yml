@@ -946,6 +946,9 @@
         },
         "notification": {
           "condition": "service_healthy"
+        },
+        "frontend": {
+          "condition": "service_healthy"
         }
       },
       "healthcheck": {
@@ -1095,6 +1098,57 @@
         "options": {
           "max-size": "10m",
           "max-file": "3"
+        }
+      }
+    },
+    "frontend": {
+      "build": {
+        "context": "./frontend",
+        "dockerfile": "Dockerfile"
+      },
+      "image": "srs2-marketplace-frontend:1.0.0",
+      "networks": [
+        "private"
+      ],
+      "mem_limit": "64m",
+      "restart": "unless-stopped",
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "5m",
+          "max-file": "2"
+        }
+      }
+    },
+    "seed-frontend": {
+      "image": "srs2-marketplace-app:0.1.0",
+      "command": [
+        "python",
+        "-m",
+        "scripts.seed_frontend"
+      ],
+      "environment": {
+        "BASE_URL": "https://gateway:8443"
+      },
+      "depends_on": {
+        "gateway": {
+          "condition": "service_healthy"
+        },
+        "seed": {
+          "condition": "service_completed_successfully"
+        }
+      },
+      "networks": [
+        "private"
+      ],
+      "mem_limit": "160m",
+      "restart": "on-failure",
+      "pull_policy": "never",
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "5m",
+          "max-file": "2"
         }
       }
     }

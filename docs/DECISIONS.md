@@ -67,3 +67,30 @@ scripts/archive.py экспортирует закрытые месячные pa
 ## Принудительная блокировка платежа
 
 Административное решение fraud alert со статусом blocked блокирует ещё не завершённый payment intent, запрещает challenge HTTP409 и публикует payment.failed в том же SQL commit. Order освобождает резерв. Поздний подписанный success банка компенсируется идемпотентным refund; статус остаётся blocked, проводки продавца не создаются. Callback сохраняется для дедупликации, повтор безопасен. Это исправляет обнаруженный при финальной проверке разрыв между статусом fraud и фактическим списанием; исходные API и схема сохранены. Реальная проверка — tests/integration/test_admin_block.py.
+
+## Frontend (12.12.2026)
+
+React/TypeScript/Vite/React Router размещены в frontend/. Nginx обслуживает только сборку во внутренней сети на 8080, без host port и доступа к данным. Gateway сохраняет TLS 1.3 на 8443 и проксирует GET статики/SPA во frontend. /v1, /health, /docs, /redoc и /openapi.json не перехватываются SPA fallback. CSP запрещает сторонние скрипты и изображения; иллюстрации локальные SVG. Документация Vite/React Router/Playwright: https://vite.dev/guide/, https://reactrouter.com/start/declarative/installation, https://playwright.dev/docs/test-use-options. Зависимости и образы закреплены; production frontend не содержит Node/npm.
+
+Исходные 35 операций не изменены. Объективно необходимые дополнения только чтения:
+
+| GET | Владелец | Проверка |
+|---|---|---|
+| /v1/categories | Catalog | Публичный список категорий и комиссии |
+| /v1/products/{id}/reviews | Catalog | Только visible и активный товар, пагинация |
+| /v1/products/{id}/availability | Inventory после проверки Catalog | Только число доступных единиц, снимок; резерв остаётся в checkout |
+| /v1/merchants/{id} | Merchant | Только id/store_name/status; без юридических данных |
+| /v1/merchant/profile | Merchant | JWT merchant, только собственный профиль |
+| /v1/merchant/products | Catalog | JWT merchant, активная KYC, только свои, пагинация |
+| /v1/merchant/documents | Merchant | JWT merchant, только свои метаданные |
+| /v1/merchant/inventory/{product_id} | Inventory | JWT merchant, проверка владельца в Catalog |
+| /v1/admin/products | Catalog | JWT admin, пагинация |
+| /v1/admin/reviews | Catalog | JWT admin, пагинация |
+
+Все обращения идут через Gateway → gRPC; новых SQL-таблиц/миграций и связей между БД нет. Административные чтения и существующие мутации проходят Gateway → Admin BFF → владелец домена с проверкой admin на каждом уровне.
+
+Токены хранятся в sessionStorage отдельной вкладки; единственный refresh на параллельные 401 вращает refresh token. Выход очищает локальную сессию: в исходном API нет серверного logout/revoke, поэтому ранее скопированный токен сохраняет исходный срок действия. В production предпочтителен серверный BFF с HttpOnly cookie; добавление его сейчас изменило бы модель авторизации. Клиент не выводит JWT. Доступ дополнительно проверяет Gateway/домен; UI guards не заменяют RBAC.
+
+Деньги считаются в целых тиынах BigInt; в запросах передаются десятичные строки. Checkout/payment/payout используют устойчивый ключ на пользователя, операцию и fingerprint в sessionStorage. Повтор при неопределённом сетевом результате сохраняет ключ. Ref-lock блокирует повторный клик до React rerender. Статус заказа опрашивается каждые 2,5 секунды с остановкой на завершении/скрытой вкладке. 3DS требует отдельного клика, никаких PAN/CVV.
+
+У адресов нет edit/delete API: UI позволяет список и добавление. Merchant orders API возвращает только paid/assembling/shipped, поэтому кабинет честно показывает очередь обработки, а не полную историю продаж. Локальные иллюстрации выбираются из набора SVG; внешний image URL заменяется локальной заглушкой, работа не зависит от стороннего хостинга. Настройки webhook допускают только исходный mock CRM allowlist. Доставка через отдельную кнопку явно обозначена как demo и вызывает существующий подписанный mock callback.

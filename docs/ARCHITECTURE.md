@@ -4,9 +4,10 @@
 
 ```mermaid
 flowchart TD
-  customer[Покупатель: Swagger / API] -->|HTTPS JSON TLS1.3| gateway
-  merchant_ui[Продавец: Swagger / API] -->|HTTPS JSON| gateway
-  admin_ui[Администратор: Swagger / API] -->|HTTPS JSON| gateway
+  customer[Покупатель: Web / Swagger / API] -->|HTTPS JSON TLS1.3| gateway
+  merchant_ui[Продавец: Web / Swagger / API] -->|HTTPS JSON| gateway
+  admin_ui[Администратор: Web / Swagger / API] -->|HTTPS JSON| gateway
+  gateway -->|HTTP GET: HTML, CSS, JS, SVG| frontend[Nginx: React SPA без БД]
   gateway[Gateway: JWT, API key, два Redis лимита, idempotency] -->|gRPC| auth
   gateway -->|gRPC| merchant
   gateway -->|gRPC| catalog
@@ -59,6 +60,8 @@ flowchart TD
 Дополнительные бизнес-проверки к исходному HLD: Auth→Merchant для регистрации; Inventory/Catalog→Merchant для KYC; Inventory→Catalog для ownership; Catalog→Order для отзывов; Payment→Order для серверной суммы; Order→Payment для компенсирующего возврата; Order→mock logistics. Граф содержит обратные направления на уровне сервисов, но цепочки конкретных RPC не рекурсивны: `Payment.intent→Order.payment_order→Inventory.valid` не вызывает Payment; `Catalog.review→Order.review_item` не вызывает Catalog; `Order.consume(payment.succeeded)→Payment.refund` не вызывает Order. Все вызовы имеют deadline 8 s; банк — timeout 2 s.
 
 Публичен только `127.0.0.1:8443`; хранилища и gRPC не публикуют host ports. Частная Compose network имеет `internal: true`. Контейнеры соседних лабораторных не используются и не модифицируются.
+
+Расширение12.12.2026: frontend — внутренний Nginx8080 (64MiB), React/TypeScript/Vite/Router. Node используется только при сборке. Gateway отдаёт статику и SPA через тот же TLS1.3 origin; UI обращается только к /v1 Gateway, Swagger сохраняется на /docs. Десять дополнительных GET используют существующие gRPC владельцев, административные чтения — через Admin BFF. Новых БД и изменений35исходных операций нет. seed-frontend запускается после готовности Gateway и обычного seed, сохраняет имеющиеся данные. Подробности авторизации и ограничений — [DECISIONS](DECISIONS.md). SVG/PNG академического отчёта сохраняют зафиксированный backend этап; предложение добавить frontend к отчёту вынесено отдельно в [дополнение](FRONTEND_REPORT_ADDENDUM.md).
 
 Протокол protobuf содержит отдельный service для каждого домена и общий Request/Reply с operation и JSON payload. Схемы REST строго проверяет Pydantic (extra=forbid), Decimal не преобразуется в protobuf double. Это минимальный общий контракт реального gRPC/HTTP2; детализацию protobuf по каждому DTO можно развивать без изменения 35 REST путей. Service key передаётся только metadata, пользователь — подписанный JWT; роль из HTTP headers не доверяется.
 

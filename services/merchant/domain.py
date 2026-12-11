@@ -10,6 +10,8 @@ def profile(ctx, active=False):
     return row
 
 def handle(op,p,ctx):
+    if op=='public_store':
+        with db() as c: return one(c,'SELECT id,store_name,status FROM merchants WHERE id=%s',(p['id'],))
     if op=='provision':
         ctx.internal('auth','seed')
         with db() as c:
@@ -40,6 +42,8 @@ def handle(op,p,ctx):
             event(c,ctx,'merchant.approved',row['id'],{})
             return row
     row=profile(ctx,active=op=='set_webhook')
+    if op=='documents':
+        with db() as c: return c.execute('SELECT * FROM merchant_documents WHERE merchant_id=%s ORDER BY created_at DESC',(row['id'],)).fetchall()
     if op=='profile': return row
     if op=='add_document':
         with db() as c:

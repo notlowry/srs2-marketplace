@@ -42,6 +42,9 @@ for name,svc in services.items():
     svc.setdefault('networks',['private'])
     svc.setdefault('restart','unless-stopped')
     svc.setdefault('logging',dict(driver='json-file',options={'max-size':'10m','max-file':'3'}))
+services['frontend'] = dict(build=dict(context='./frontend', dockerfile='Dockerfile'), image='srs2-marketplace-frontend:1.0.0', networks=['private'], mem_limit='64m', restart='unless-stopped', logging=dict(driver='json-file',options={'max-size':'5m','max-file':'2'}))
+services['seed-frontend'] = dict(image='srs2-marketplace-app:0.1.0',command=['python','-m','scripts.seed_frontend'],environment={'BASE_URL':'https://gateway:8443'},depends_on={'gateway':{'condition':'service_healthy'},'seed':{'condition':'service_completed_successfully'}},networks=['private'],mem_limit='160m',restart='on-failure',pull_policy='never',logging=dict(driver='json-file',options={'max-size':'5m','max-file':'2'}))
+services['gateway']['depends_on']['frontend'] = {'condition':'service_healthy'}
 services['gateway']['networks']=['private','edge']
 volumes = ['pg_data','redis_data','redis_replica','kafka_data','es_data','mongo_data','mock_bank_data','mock_crm_data','mock_logistics_data','kyc_files']
 (root/'docker-compose.yml').write_text(json.dumps(dict(name='srs2-marketplace',services=services,networks={'private':{'internal':True},'edge':{}},volumes={v:{} for v in volumes}),indent=2)+'\n')

@@ -168,3 +168,20 @@
 | Экспорт partitions старше года | ТЗ §7, разрешённая локальная граница | scripts/archive.py; docs/ARCHITECTURE.md | test_archive.py; источник сохранён, повреждение отвергнуто | проверено |
 | S3 Object Lock, eviction и restore | ТЗ §7, production objective | docs/ARCHITECTURE.md, точный план | NOT RUN, локальный S3 не развёрнут | частично |
 | Публикация кода и ссылка | Финальное задание §7 | https://github.com/notlowry/srs2-marketplace | Публичная страница, README и API без авторизации | проверено |
+
+## Расширение: frontend (задание 12.12.2026)
+
+| Требование | Реализация | Проверка | Статус |
+|---|---|---|---|
+| Каталог/поиск/фильтры/товар/отзывы/наличие | frontend/src/catalog.tsx | Playwright + реальные API | Проверено |
+| Регистрация/вход/refresh/выход/RBAC | frontend/src/api.ts, frontend/src/auth.tsx | Playwright, API ownership | Проверено |
+| Корзина/адреса/checkout/idempotency/3DS/заказы/отзыв | frontend/src/customer.tsx | Сквозная покупка через браузер | Проверено |
+| Товары/остатки/сборка/логистика/финансы/экспорт/вывод/KYC/webhook | frontend/src/seller.tsx | Playwright с отдельными сущностями | Проверено |
+| KYC/товары/отзывы/комиссии/пользователи/fraud | frontend/src/admin.tsx | Playwright с отдельными сущностями | Проверено |
+| Единый HTTPS origin/Swagger/ARM64/Compose | frontend/Dockerfile, Nginx, Gateway | Реальный build/up/health | Проверено |
+| Адаптивность/ошибки/отсутствие console errors | frontend/src/styles.css | Chrome 1440×900 и 390×844 | Проверено |
+| Сохранность backend/отчёта/данных, без push | Отдельная ветка, дополнение отчёта | Pytest, SHA256, git diff | Проверено |
+
+Доказательства 12.12.2026: Playwright7/7 за23,7с (`artifacts/public/frontend/playwright-final.xml`), backend47passed/2skipped за46,63с (`backend.xml`), `tests/integration/test_frontend_reads.py` — все10новых GET, ownership и401/403/404. Регистрация/3DS/доставка/финансы/экспорт/выплата/KYC/модерация/fraud — реальные браузерные операции, не ответы-заглушки. Stock shortage/failed/alternative и double-click/refresh также проверены. Повтор seed сохранил8ID/цен/остатков; исходные184товара/995заказов/1338пользователей сохранены.
+
+Границы: серверного logout, редактирования/удаления адресов и полной истории заказов merchant исходный API не предоставляет; UI честно использует имеющиеся операции. Не запускались заново opt-in fault tests с перезапуском и production load/SLA/3AZ/PCI/WORM; их прежние результаты и ограничения не изменяются. Браузерные сценарии проверены в установленном Chrome158; Safari/Firefox и отдельные сети с обрывами не проверены. Тесты backend покрывают фильтры дат и API fraud resolve; отдельные UI-клики по каждой комбинации дат/статусов и варианту resolved не заявляются проверенными.

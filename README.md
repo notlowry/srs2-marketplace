@@ -1,8 +1,10 @@
 # СРС2: высоконагруженный онлайн-маркетплейс
 
-Учебный backend по архитектуре СРС1: отдельные сервисы, семь PostgreSQL БД, настоящий gRPC, Kafka, Redis, Elasticsearch и MongoDB. UI не требуется; клиентский API и Swagger доступны через HTTPS Gateway. Статус фактических проверок: [PROGRESS](docs/PROGRESS.md), [матрица](docs/REQUIREMENTS.md), [соответствие](docs/COMPLIANCE.md), [отчёт](docs/REPORT.md).
+Учебный маркетплейс по архитектуре СРС1: отдельные сервисы, семь PostgreSQL БД, настоящий gRPC, Kafka, Redis, Elasticsearch и MongoDB. В локальной ветке frontend/marketplace-ui добавлен русскоязычный React/TypeScript интерфейс «Рядом»: каталог, покупка с 3DS, кабинеты продавца и администратора. Магазин, API и Swagger доступны через единый HTTPS Gateway. Эти изменения пока не опубликованы на GitHub. Статус фактических проверок: [PROGRESS](docs/PROGRESS.md), [матрица](docs/REQUIREMENTS.md), [соответствие](docs/COMPLIANCE.md), [отчёт](docs/REPORT.md).
 
-Проверено 27.11.2026: **46 passed, 2 skipped, 46,46 с**. Оба аварийных теста прошли отдельно с реальным перезапуском Docker. Kafka outage и stop/up всех хранилищ прошли; четыре сценария заняли 187,13 с. Flash-sale100/50: ровно50 успешных checkout, oversell отсутствует. Production NFR остаются целями.
+Проверено 12.12.2026: **Playwright 7/7, 23,7 с**, Chrome1440×900 и390×844; **backend47passed,2skipped,46,63с**, включая новый тест дополнительных GET/RBAC. TypeScript/Vite, npm audit, ARM64 Docker и разбор CSV/XLSX прошли. Текущие доказательства — `artifacts/public/frontend/` (локально, не Git).
+
+Предыдущая backend-проверка 27.11.2026: **46 passed, 2 skipped, 46,46 с**. Оба аварийных теста прошли отдельно с реальным перезапуском Docker. Kafka outage и stop/up всех хранилищ прошли; четыре сценария заняли 187,13 с. Flash-sale100/50: ровно50 успешных checkout, oversell отсутствует. Production NFR остаются целями.
 
 [Простая инструкция демонстрации](DEMO_GUIDE.md). Финальный академический отчёт DOCX/PDF и записка соответствия находятся вне workspace: `../SRS2_SUBMISSION/`. Исходный текст отчёта — [REPORT](docs/REPORT.md). Предыдущие материалы сохранены в `../SRS2_ARCHIVE/`; они не требуются для запуска скачанного кода. Публичный репозиторий: [https://github.com/notlowry/srs2-marketplace](https://github.com/notlowry/srs2-marketplace).
 
@@ -26,13 +28,36 @@ docker compose logs migrate seed
 
 Compose запускает миграции автоматически до приложений; seed — после readiness Auth/Merchant/Catalog/Inventory. Нужна готовность seed (Exited0), а не только запущенные контейнеры. Повторный запуск сохраняет данные, seed не сбрасывает остатки и не создаёт повторные аккаунты. Новые месячные partitions поддерживает maintenance job.
 
-Swagger: [https://localhost:8443/docs](https://localhost:8443/docs), OpenAPI: [https://localhost:8443/openapi.json](https://localhost:8443/openapi.json). Для браузера подтвердите доверие локальному self-signed сертификату либо импортируйте `certs/dev.crt` вручную. curl умеет проверять его без отключения проверки TLS:
+Маркетплейс: [https://localhost:8443/](https://localhost:8443/). Локальная помощь и demo-аккаунты: [https://localhost:8443/demo](https://localhost:8443/demo). Swagger: [https://localhost:8443/docs](https://localhost:8443/docs), OpenAPI: [https://localhost:8443/openapi.json](https://localhost:8443/openapi.json). Для браузера подтвердите доверие локальному self-signed сертификату либо импортируйте `certs/dev.crt` вручную. curl умеет проверять его без отключения проверки TLS:
 
 ```sh
 curl --cacert certs/dev.crt https://localhost:8443/health
 ```
 
 Gateway разрешает только TLS1.3; это проверяет контейнерный integration test, включая отказ TLS1.2. Встроенный macOS curl в данной среде успешно согласует TLS1.3 автоматически, но не поддерживает принудительный флаг `--tlsv1.3` (exit4), поэтому выше он не используется.
+
+## Frontend и дополнительная витрина
+
+После обычного `docker compose up -d --build` интерфейс работает без отдельных npm-процессов. Compose автоматически запускает seed-frontend после обычного seed и готовности Gateway: он добавляет восемь наглядных товаров двух demo-продавцов. При необходимости его можно безопасно повторить вручную:
+
+```sh
+docker compose run --rm --no-deps tests python -m scripts.seed_frontend
+```
+
+Команда идемпотентна: не удаляет товары, не сбрасывает остатки и не перезаписывает цены. Нужен завершившийся seed и здоровый Gateway. Откройте https://localhost:8443/, войдите покупателем, найдите «Наушники Quiet». Дальше интерфейс сам передаёт UUID, JWT и ключи идемпотентности. Полный сценарий защиты на 5–7 минут — [DEMO_GUIDE.md](DEMO_GUIDE.md).
+
+`frontend/src/`: `api.ts` — единый API client, refresh и деньги BigInt; `types.ts` — контракты; `auth.tsx` — вход/регистрация/роли; `catalog.tsx` — витрина; `customer.tsx` — корзина/адреса/заказы/оплата; `seller.tsx` — кабинет продавца; `admin.tsx` — администрация; `ui.tsx`/`styles.css` — общие элементы и адаптивная вёрстка. `frontend/public/images/` содержит локальные SVG. `frontend/Dockerfile` собирает Vite на Node и оставляет только статику в Nginx (64 МиБ). Внешний порт публикует только Gateway. Необходимые дополнительные GET перечислены в [DECISIONS](docs/DECISIONS.md).
+
+Для разработки/браузерных тестов нужен Node 24+ и Chrome; для обычного запуска Node на Mac не требуется:
+
+```sh
+cd frontend
+npm ci
+npm run build
+npm run test:e2e
+```
+
+Playwright использует установленный Google Chrome и настоящий HTTPS стенд, без подмены сетевых ответов. Создаёт отдельные тестовые сущности. XML/JSON и скриншоты — `artifacts/public/frontend/`, игнорируются Git. Ноябрьские backend проверки выше относятся к прежнему состоянию; текущие результаты и ограничения frontend этапа записаны в [PROGRESS](docs/PROGRESS.md). Академические DOCX/PDF сохраняются без изменений; предложения — [FRONTEND_REPORT_ADDENDUM](docs/FRONTEND_REPORT_ADDENDUM.md).
 
 ## Аккаунты и демонстрация
 
@@ -153,6 +178,7 @@ docker compose up -d
 ## Структура
 
 ```text
+frontend/          React/TypeScript/Vite, локальные SVG, Nginx и Playwright
 services/          Gateway, 9 сервисов/BFF и 3 внешних mock
 shared/ proto/     транспорт, безопасность, события, protobuf
 migrations/ infra/ SQL-версии, роли и инфраструктурные настройки

@@ -31,6 +31,18 @@ def reconcile(product_id):
     if row: cache.set(stock_key(product_id),row['available'])
 
 def handle(op,p,ctx):
+    if op in ('availability','get'):
+        if op=='availability':
+            ctx.internal('gateway')
+        else:
+            mid=call('merchant','profile',{},ctx)['id']
+            product=call('catalog','snapshot',{'id':p['product_id'],'active':False},ctx)
+            require(product['merchant_id']==mid,403,'Чужой товар')
+        with db() as c:
+            row=c.execute('SELECT * FROM inventory WHERE product_id=%s',(p['product_id'],)).fetchone()
+        if op=='availability': return {'available_quantity':row['stock_quantity']-row['reserved_quantity'] if row else 0}
+        require(row,404,'Остаток ещё не задан')
+        return row
     if op=='set':
         ctx.identity('merchant')
         m=call('merchant','profile',{},ctx)

@@ -1,13 +1,12 @@
-# Как запустить и показать СРС2
+# Как запустить и показать СРС2 за 5–7 минут
 
-Все аккаунты и банковские данные ниже учебные. Вводить настоящие карты или документы не нужно.
+Инструкция для локальной версии с frontend в ветке frontend/marketplace-ui. Все аккаунты, документы и платежи учебные. Академический отчёт не изменён. Работающая публичная backend-версия на GitHub пока не содержит это локальное расширение.
 
-## 1 Открыть проект и запустить
+## 1. Запуск
 
-Открой Docker Desktop через Applications. Дождись надписи о запущенном Engine. В VS Code выбери File → Open Folder → `/Users/lowry/Downloads/marketplace-starter`, затем Terminal → New Terminal. Выполни:
+Открой Docker Desktop, дождись запуска Engine. В VS Code открой папку marketplace-starter и Terminal → New Terminal. В терминале корня проекта:
 
 ```sh
-cd /Users/lowry/Downloads/marketplace-starter
 python3 scripts/setup.py
 docker compose up -d --build
 docker compose ps --all
@@ -15,122 +14,108 @@ docker compose logs migrate seed
 curl --cacert certs/dev.crt https://localhost:8443/health
 ```
 
-У migrate и seed должно быть Exited(0), у остальных основных контейнеров — running; у контейнеров с healthcheck — healthy. Maintenance работает без healthcheck. Если gateway ещё запускается, снова выполни `docker compose ps --all`, затем curl. Успешный ответ — `{"status":"ok"}`. Два остановленных контейнера postgres-replica/replica-init относятся к необязательному профилю, запуску не мешают. Ничего не удаляй.
+Setup сохраняет имеющиеся .env и сертификаты. Обычные контейнеры должны быть running; с healthcheck — healthy. Migrate и seed завершаются Exited(0), maintenance работает без healthcheck. Необязательные postgres-replica/replica-init могут быть остановлены. Не удаляй volumes.
 
-## 2 Swagger и вход
+Compose автоматически готовит наглядную витрину контейнером seed-frontend. Дождись его Exited(0). Если нужно повторить заполнение вручную:
 
-Открой https://localhost:8443/docs. Браузер предупреждает о self-signed сертификате: для этого локального адреса выбери расширенные настройки и переход на localhost. Сертификат создаётся твоим setup; отключать HTTPS в проекте не нужно.
+```sh
+docker compose run --rm --no-deps tests python -m scripts.seed_frontend
+```
 
-Пароль всех demo-аккаунтов: `Demo-Password-2026!`.
+Скрипт добавляет восемь настоящих товаров, не сбрасывая старые данные. В дальнейшем достаточно `docker compose up -d`. Node/npm отдельно для демонстрации не запускаются.
+
+Открой **https://localhost:8443/**. Для локального self-signed сертификата выбери в предупреждении браузера «Дополнительные» → переход на localhost. HTTPS остаётся включённым. Swagger: **https://localhost:8443/docs**, помощь и учебные аккаунты: **https://localhost:8443/demo**.
+
+## 2. Аккаунты
+
+Общий пароль: `Demo-Password-2026!`.
 
 | Email | Роль |
 |---|---|
 | customer@demo.local | Покупатель |
-| merchant@demo.local | Активный продавец |
-| merchant2@demo.local | Второй продавец |
-| pending@demo.local | Продавец, ожидающий KYC |
+| merchant@demo.local | Проверенный продавец техники |
+| merchant2@demo.local | Второй продавец, товары для дома |
+| pending@demo.local | Продавец до KYC |
 | admin@demo.local | Администратор |
 
-В Swagger раскрой POST `/v1/auth/login`, нажми Try it out. Введи email покупателя и пароль, затем Execute. Из ответа скопируй только значение `access_token`, без кавычек. Нажми Authorize сверху, вставь токен без слова Bearer, затем Authorize и Close. Сам токен не показывай на скриншотах. Для смены роли нажми Authorize → Logout, получи другой токен через login и авторизуйся заново.
+Для входа нажми «Войти» вверху, введи email/пароль, нажми «Войти». Для смены роли нажми «Выйти» справа вверху и войди другим аккаунтом. UUID, токены и JSON копировать не требуется.
 
-## 3 Создать товар с остатком
+## 3. Покупатель — около 3 минут
 
-Войди как `merchant@demo.local`. POST `/v1/products`:
+1. Войди как `customer@demo.local`.
+2. В поле «Поиск по каталогу» введи **Наушники Quiet**, нажми значок лупы. Можно показать фильтры категории, цены, рейтинга и характеристик. У новых товаров честный рейтинг «Новый», без придуманных оценок.
+3. Нажми название товара. Покажи описание, локальную иллюстрацию, характеристики, магазин и фактическое наличие.
+4. Нажми **«В корзину»** → **«Корзина»** вверху. Если остались старые позиции, удали их кнопкой «Удалить». Покажи изменение количества; для демонстрации оставь 1 штуку.
+5. Нажми **«Оформить заказ»**. Выбери сохранённый адрес или **«Добавить новый адрес»**: Алматы, Учебная, дом 1 → **«Сохранить адрес»**. Используй только учебный адрес.
+6. Оставь **«Курьером»**, нажми **«Создать заказ»**. Сервер проверит цены и зарезервирует товар на 15 минут.
+7. На странице заказа нажми **«Перейти к оплате»**. Появится отдельный блок **«Учебный банк · 3D Secure»**. До подтверждения оплаты нет.
+8. Оставь **«Тестовая карта · успешная оплата»**, нажми **«Подтвердить тестовую оплату»**. Дождись **«Оплачен»**. Никакие реальные реквизиты не вводятся.
+9. Покажи историю заказа. Нажми **«Заказы»**, чтобы показать список покупок. Статус открытого заказа обновляется автоматически примерно каждые 2,5 секунды.
 
-```json
-{"title":"Товар для защиты","description":"Учебный пример","category_id":1,"price":"15000.00","images":["https://example.invalid/demo.png"],"attributes":{"color":"black"}}
-```
+Что объяснить: «Frontend отправляет запрос в HTTPS Gateway. Заказ выполняется через Saga, Inventory проверяет Redis и PostgreSQL. Цены определяет сервер; ключ идемпотентности защищает от повтора. Банк вызывает подписанный callback, Kafka обновляет заказ и проводки».
 
-Ответ201 содержит `id`. Скопируй его как PRODUCT_ID. В PUT `/v1/merchant/inventory/{product_id}` вставь этот id и тело `{"stock_quantity":5}`. Ответ200 подтверждает остаток. GET `/v1/merchant/orders` показывает только заказы текущего продавца. Изображение — учебный URL, его загрузка не требуется для работы API.
+Альтернативный способ и отказ банка выбираются в том же списке тестовой оплаты. При отказе заказ завершается, резерв освобождается; для следующей попытки покупки создай новый заказ. Не используй отказ в основном коротком сценарии.
 
-## 4 Поиск и корзина
+## 4. Продавец — около 2 минут
 
-Войди покупателем. GET `/v1/products`: можно задать q=`Товар для защиты`, category_id=1, min_price=100, max_price=20000, min_rating=0, attributes=`{"color":"black"}`, limit=20 и offset=0. Поиск обновляется асинхронно, обычно менее3с. PRODUCT_ID также можно получить из этой выдачи; используй товар, созданный на предыдущем шаге.
+1. Нажми **«Выйти»**, войди как `merchant@demo.local`.
+2. Откроется **«Мой магазин»**. Вкладка **«Товары»**: покажи наушники, кнопку **«Изменить»** и **«Остаток»**. Не архивируй нужный для показа товар. При необходимости **«Добавить товар»**, заполни название/категорию/цену → **«Сохранить товар»**, затем **«Остаток»** → количество → **«Сохранить остаток»**.
+3. Открой вкладку **«Заказы»**. У наушников нажми **«Подтвердить сборку»** → **«Передать в доставку»**.
+4. Нажми **«Демо: подтвердить доставку»**. Это существующий mock-logistics с подписанным callback, а не локальная смена надписи. Доставленная позиция исчезнет из очереди обработки — так работает исходный API.
+5. Вкладка **«Финансы»**: покажи продажу и комиссию, фильтры по датам/статусу, нажми **«Скачать CSV»** или **«Скачать XLSX»**. Баланс берётся из реального ledger. Для выплаты: **«Запросить выплату»**, учебная сумма в пределах баланса, `DEMO-KZ-12345678` → **«Подтвердить выплату»**.
+6. Вкладка **«Документы и настройки»**: загрузка учебного PDF/PNG до 2 МиБ и webhook. Реальные документы/секреты не нужны. Разрешён локальный URL `http://mock-merchant-crm:8000/webhooks/frontend`.
 
-POST `/v1/users/me/addresses` с телом `{"city":"Алматы","street":"Учебная","house":"1"}` возвращает id адреса. Сохрани его как ADDRESS_ID. GET того же пути показывает уже сохранённые адреса.
+Если есть время, снова войди покупателем, открой доставленный заказ → **«Оставить отзыв»** → оценка и текст → **«Опубликовать отзыв»**. Одна оценка на купленную позицию; средний рейтинг обновляется асинхронно.
 
-GET `/v1/cart` покажет текущую корзину. Если в ней старые позиции, скопируй их id и удали через DELETE `/v1/cart/items/{id}`, чтобы демонстрационный заказ содержал выбранный товар. POST `/v1/cart/items`:
+## 5. Администратор — около 1 минуты
 
-```json
-{"product_id":"PRODUCT_ID","quantity":1}
-```
+1. Выйди и войди как `admin@demo.local`. Откроется административная панель.
+2. **«Продавцы»**: очередь KYC и статусы. Для одобрения продавец сначала загружает учебный документ. Нажми **«Скачать документ»**, затем **«Одобрить продавца»** и подтверди действие в окне. Для демонстрации можно зарегистрировать отдельного учебного продавца; основные аккаунты не блокируй.
+3. **«Товары»**: модерация с кнопкой **«Заблокировать»**. Покажи окно подтверждения, затем отмени, если товар нужен для следующих показов. Блокировка сохраняется и необратима через существующий API.
+4. **«Отзывы»**: **«Скрыть отзыв»** исключает его из выдачи и среднего рейтинга.
+5. **«Комиссии»**: **«Изменить комиссию»**. Изменение влияет на новые заказы, старые сохраняют снимок ставки. Можно сохранить исходное значение.
+6. **«Антифрод»**: сигналы, решения **«Рассмотрено»**, **«Блокировать операцию»**, **«Блокировать пользователя»**. Для получения отдельного учебного сигнала можно оплатить отдельный заказ способом «Подозрительная операция · fraud». Не блокируй demo-покупателя, если ещё будешь показывать его кабинет.
 
-Замени PRODUCT_ID реальным UUID из ответа. Для изменения количества PATCH `/v1/cart/items/{id}` принимает `{"quantity":2}`; id позиции бери из GET cart, это не id товара. Для покупки оставь1шт.
+Что объяснить: «Роль проверяет не только интерфейс, но и Gateway с доменными сервисами. Заблокированный аккаунт теряет доступ даже с ранее выданным JWT».
 
-## 5 Checkout и 3DS
+## 6. Docker, API и файлы — около 1 минуты
 
-POST `/v1/orders`: в заголовок Idempotency-Key введи новый уникальный текст, например `defense-order-20261127-1`. При новой покупке используй другой ключ. Тело:
-
-```json
-{"delivery_method":"courier","address_id":"ADDRESS_ID"}
-```
-
-ADDRESS_ID замени своим адресом. Ответ201 содержит id заказа (ORDER_ID), статус pending, сумму и items. Цену и сумму клиент не задаёт. Заказ резервирует товар на900с: не откладывай оплату.
-
-POST `/v1/payments/intents`: Idempotency-Key=`defense-payment-20261127-1`, тело `{"order_id":"ORDER_ID"}`. Ответ содержит payment id, requires_action и challenge_url. Пока подтверждения нет, списания нет.
-
-Раскрой дополнительный POST `/v1/mock-bank/challenges/{id}/confirm`. В id вставь **payment id**, тело `{"method":"mock_tok_success"}`. Альтернативная оплата — `mock_alt_success`, отказ — `mock_tok_fail`. Execute выполняет настоящий HTTP-вызов учебного банка и подписанный callback. Карточных реквизитов нет. GET `/v1/orders/{id}` с ORDER_ID спустя короткое время покажет paid. Повтор неизменённого intent с тем же ключом безопасен; другой запрос с тем же ключом даёт409.
-
-## 6 Сборка, доставка и отзыв
-
-Смени роль на продавца. GET `/v1/merchant/orders` покажет оплаченные позиции. POST `/v1/merchant/orders/{id}/confirm` с ORDER_ID подтверждает сборку. POST `/v1/merchant/orders/{id}/dispatch` возвращает shipment_id. Дополнительный POST `/v1/mock-logistics/{id}/deliver` принимает **shipment_id** и вызывает подписанное уведомление доставки.
-
-Снова войди покупателем. GET `/v1/orders/{id}` покажет delivered и history: pending → paid → assembling → shipped → delivered. Скопируй id купленной позиции из items как ORDER_ITEM_ID. POST `/v1/reviews`:
-
-```json
-{"product_id":"PRODUCT_ID","order_item_id":"ORDER_ITEM_ID","rating":5,"comment":"Покупка завершена"}
-```
-
-Отзыв разрешён только на свою доставленную позицию, один раз. GET `/v1/orders` показывает историю покупок. Продавец может посмотреть `/v1/merchant/transactions`, экспортировать через `/v1/merchant/transactions/export?format=csv` или xlsx. Для вывода нужен положительный доступный баланс: POST `/v1/merchant/payouts`, новый Idempotency-Key, тело `{"amount":"100.00","iban":"DEMO-KZ-12345678"}`. Не используй настоящий IBAN.
-
-## 7 Администратор
-
-Войди admin. GET `/v1/admin/merchants?status=pending` показывает очередь; merchant id бери из ответа. Документы загружаются продавцом через multipart POST `/v1/merchant/documents`, поля doc_type и file; используй только синтетический PDF/PNG до2MiB. Администратор получает защищённый file_url и может одобрить `/v1/admin/merchants/{id}/approve`.
-
-PATCH `/v1/admin/products/{id}/block` принимает `{"reason":"Учебная модерация"}`. PATCH `/v1/admin/categories/{id}/commission` — `{"commission_rate":"12.00"}`, id=1. PATCH `/v1/admin/reviews/{id}/hide` скрывает отзыв. GET `/v1/admin/fraud-alerts` возвращает alerts; PATCH `/v1/admin/fraud-alerts/{id}` с `{"status":"blocked"}` реально блокирует незавершённый платёж и освобождает резерв. PATCH `/v1/admin/users/{id}/block` с reason блокирует пользователя, включая ранее выданные JWT. Не блокируй demo-admin или demo-продавца перед показом остальных функций. Изменения сохраняются.
-
-## 8 Автоматическая демонстрация и тесты
-
-Если не хочется вручную копировать UUID, готовый сценарий сам создаёт товар, адрес, заказ, оплачивает, доставляет и публикует отзыв:
+В терминале:
 
 ```sh
-docker compose run --rm --no-deps tests python -m scripts.demo
-```
-
-Он печатает фактические UUID и историю заказа, не токены. Корзина demo-покупателя должна содержать только действующие товары. Проверки:
-
-```sh
-docker compose -f docker-compose.yml -f docker-compose.test.yml up -d notification
-docker compose run --rm --no-deps tests pytest -q tests/integration tests/unit --junitxml=/app/artifacts/integration.xml
-docker compose up -d notification
-```
-
-Test override ускоряет только время повторов вебхука, после проверки возвращаются обычные параметры. Последняя зафиксированная проверка:46passed,2skipped. Два crash-теста запускаются отдельно командой `python3 scripts/verify_resilience.py`: она останавливает только контейнеры этого проекта и возвращает их, тома сохраняет. Во время такой проверки стенд кратковременно недоступен.
-
-## 9 Посмотреть компоненты
-
-```sh
-docker compose exec postgres psql -U postgres -d auth_db -c '\dt'
+docker compose ps
+# Структура и HTTP → gRPC видны в VS Code:
+# frontend/src/, services/, proto/, migrations/, tests/
 docker compose exec postgres psql -U postgres -d order_db -c '\dt'
-docker compose exec postgres psql -U postgres -d payment_db -c 'SELECT id,status,amount,currency FROM payments ORDER BY created_at DESC LIMIT 5'
 docker compose exec -e KAFKA_HEAP_OPTS=-Xmx64m kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
-docker compose exec -e KAFKA_HEAP_OPTS=-Xmx64m kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --list
-docker compose exec redis redis-cli INFO persistence
-docker compose exec redis-replica redis-cli INFO replication
-docker compose exec elasticsearch curl -fsS http://localhost:9200/_cluster/health
-docker compose exec mongo mongosh --quiet --eval 'db.adminCommand({ping:1})'
-docker compose logs --tail=50 order payment inventory notification
 ```
 
-Не показывай `.env`, JWT, закрытые ключи и полный вывод конфигурации с секретами. Для сообщения об ошибке достаточно имени сервиса, HTTP-кода и Trace-ID.
+Открой https://localhost:8443/docs. Покажи исходные 35 операций и дополнительные GET для интерфейса. В VS Code покажи `frontend/src/api.ts`, `services/gateway/main.py`, доменные сервисы и `migrations/`. Не показывай .env, JWT, ключи и полный `docker compose config` с секретами.
 
-## 10 Остановить и вернуться позже
+Проверки запускаются отдельно от 7-минутной защиты:
 
 ```sh
-docker compose stop
-# После возвращения запусти Docker Desktop и выполни:
-docker compose up -d
-docker compose ps --all
+# Backend, с временно ускоренными retries webhook:
+docker compose -f docker-compose.yml -f docker-compose.test.yml up -d notification
+docker compose run --rm --no-deps tests pytest -q tests/integration tests/unit --junitxml=/app/artifacts/frontend/backend.xml
+docker compose up -d notification
+# Chrome/Playwright (нужен Node24+; из каталога frontend):
+cd frontend
+npm ci
+npm run build
+npm run test:e2e
 ```
 
-Не используй `down -v`, удаление volumes или глобальную очистку Docker. Для конфликта порта поменяй GATEWAY_PORT в своём `.env`, перезапусти gateway и используй новый порт вместо8443. Если сервис unhealthy, смотри `docker compose logs --tail=100 ИМЯ_СЕРВИСА`. Команда `docker compose up -d --build` нужна после изменения исходного кода.
+Playwright создаёт отдельные сущности. Аварийные opt-in тесты не запускай во время защиты: они перезапускают сервисы. Их ноябрьские доказательства сохранены отдельно. Актуальные фактические результаты — docs/PROGRESS.md.
+
+## 7. Если возникла ошибка
+
+- Сайт не открывается: проверь Docker Desktop, `docker compose ps --all`, затем `docker compose logs --tail=80 gateway frontend`. При первом запуске дождись readiness.
+- Предупреждение о сертификате: подтверди только локальный localhost, HTTPS не отключай.
+- Сессия истекла: клиент один раз обновляет токены автоматически. Если вход запрошен заново, используй тот же аккаунт.
+- Товар закончился/заказ отклонён: выбери доступный товар. Продавец может задать новый остаток не ниже текущего резерва. Не повторяй оплату уже завершённого заказа.
+- Статус пока старый: подожди несколько секунд или нажми **«Обновить статус»**. Проверь `docker compose logs --tail=80 order payment inventory`.
+- API сообщает ошибку: интерфейс показывает сообщение и код обращения Trace-ID. Не заменяй API фиктивным успешным ответом.
+- Порт занят: поменяй GATEWAY_PORT в локальном .env, перезапусти gateway и используй свой порт вместо 8443.
+
+Остановка без удаления данных: `docker compose stop`. Возобновление: `docker compose up -d`. Не используй `down -v`, удаление томов или глобальную очистку Docker.

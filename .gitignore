@@ -12,3 +12,7 @@ certs/*.key
 certs/*.crt
 artifacts/private/
 artifacts/public/
+node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/

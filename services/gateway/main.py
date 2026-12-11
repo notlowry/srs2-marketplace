@@ -238,6 +238,32 @@ def pending(ctx:Auth,status:Literal['pending','active','rejected']='pending',lim
     return invoke('admin_bff','pending',dict(status=status,limit=limit,offset=offset),ctx)
 
 # Дополнения к исходным 35 операциям.
+@app.get('/v1/categories',tags=['Catalog'])
+def categories(ctx:Public): return invoke('catalog','categories',{},ctx)
+@app.get('/v1/products/{id}/reviews',tags=['Catalog'])
+def product_reviews(id:UUID,ctx:Public,limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0)):
+    return invoke('catalog','reviews',dict(id=str(id),limit=limit,offset=offset),ctx)
+@app.get('/v1/products/{id}/availability',tags=['Catalog'])
+def availability(id:UUID,ctx:Public):
+    call('catalog','get',{'id':str(id)},ctx)
+    return invoke('inventory','availability',{'product_id':str(id)},ctx)
+@app.get('/v1/merchants/{id}',tags=['Catalog'])
+def public_store(id:UUID,ctx:Public): return invoke('merchant','public_store',{'id':str(id)},ctx)
+@app.get('/v1/merchant/profile',tags=['Merchant'])
+def merchant_profile(ctx:Auth): return invoke('merchant','profile',{},ctx)
+@app.get('/v1/merchant/documents',tags=['Merchant'])
+def merchant_documents(ctx:Auth): return invoke('merchant','documents',{},ctx)
+@app.get('/v1/merchant/products',tags=['Merchant'])
+def merchant_products(ctx:Auth,limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0)):
+    return invoke('catalog','merchant_products',dict(limit=limit,offset=offset),ctx)
+@app.get('/v1/merchant/inventory/{product_id}',tags=['Merchant'])
+def inventory_get(product_id:UUID,ctx:Auth): return invoke('inventory','get',{'product_id':str(product_id)},ctx)
+@app.get('/v1/admin/products',tags=['Admin'])
+def admin_products(ctx:Auth,limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0)):
+    return invoke('admin_bff','admin_products',dict(limit=limit,offset=offset),ctx)
+@app.get('/v1/admin/reviews',tags=['Admin'])
+def admin_reviews(ctx:Auth,limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0)):
+    return invoke('admin_bff','admin_reviews',dict(limit=limit,offset=offset),ctx)
 @app.post('/v1/mock-bank/challenges/{id}/confirm',tags=['Демо'])
 def challenge(id:UUID,p:Challenge,ctx:Auth):
     call('payment','challenge',{'id':str(id)},ctx)
@@ -265,6 +291,23 @@ def download_document(id:UUID,ctx:Auth):
     path=Path('/app/uploads')/str(id)
     require(path.is_file(),404,'Документ не найден')
     return Response(path.read_bytes(),media_type='application/octet-stream',headers={'Content-Disposition':f'attachment; filename="{id}"'})
+
+# Статика и SPA идут через тот же TLS Gateway. Служебные/API пути не
+# маскируются SPA fallback; Swagger и исходные контракты сохраняются.
+@app.get('/',include_in_schema=False)
+@app.get('/{path:path}',include_in_schema=False)
+async def frontend(request:Request,path:str=''):
+    if path.split('/')[0] in ('v1','docs','redoc','openapi.json','health'):
+        return JSONResponse({'detail':'Не найдено'},status_code=404)
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            result=await client.get('http://frontend:8080/'+path,params=request.query_params)
+    except httpx.HTTPError:
+        return JSONResponse({'detail':'Интерфейс запускается. Повторите запрос.'},status_code=503)
+    headers={k:v for k,v in result.headers.items() if k in ('content-type','cache-control','etag')}
+    headers.update({'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin',
+        'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"})
+    return Response(result.content,status_code=result.status_code,headers=headers)
 
 if __name__=='__main__':
     class TLS13(uvicorn.Config):
